@@ -1,0 +1,126 @@
+# Ignore .env files
+.env
+
+# Ignore build directories
+**/build/
+
+# Ignore all __pycache__ directories
+**/__pycache__/
+
+# Ignore egg-info directories and log files
+**/*.log
+**/*.egg-info/
+
+**/model_cache/
+
+**/chroma_db/
+
+error_log.txt
+
+.DS_Store
+
+# Virtual environments
+venv/
+.env/
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# pytest
+.cache/
+.pytest_cache/
+
+# Packaging
+dist/
+*.egg
+*.egg-info/
+.eggs/
+MANIFEST
+
+# Frontend/Node.js specific
+node_modules/
+/.pnp
+.pnp.js
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+/coverage
+
+# Environment files
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# VSCode
+.vscode/
+
+config.yaml
+
+# Secrets and local environment files
+*.env
+*.env.*
+!*.env.example
+!*.env.sample
+!*.env.template
+
+# Credential and private key files
+**/credentials.toml
+**/credentials.yaml
+**/credentials.yml
+**/credentials.json
+**/*credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Local databases and state
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.tfstate
+*.tfstate.*
+
+# Generated experiment artifacts and datasets
+**/results/
+**/results_*/
+**/outputs/
+**/output/
+**/artifacts/
+**/checkpoints/
+**/logs/
+**/plots/
+**/data/
+**/datasets/
+
+# Machine-learning model binaries
+*.pkl
+*.pickle
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.ckpt
+
+# Archives and generated bundles
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Python runtime artifacts
+*.pyc
+*.pyo
+
+# Personal documents
+李之涵-28届(1).pdf
+龙卷简历.jpg
+
+.zcode/

@@ -1,0 +1,39 @@
+retrievers:
+  vector:
+    top_k: 5
+  bm25:
+    top_k: 5
+  hybrid:
+    top_k: 5
+
+reranking:
+  use_reranker: false
+  top_k: 5
+
+direct_context_max_chars: 100000
+
+models:
+  default:
+    API: openai
+    model_id: deepseek-v4-pro
+    endpoint_url: https://opencode.ai/zen/go/v1
+    api_key_env: DEEPSEEK_API_KEY
+    args:
+      temperature: 0
+  query_extractor:
+    API: openai
+    model_id: deepseek-v4-flash
+    endpoint_url: https://opencode.ai/zen/go/v1
+    api_key_env: DEEPSEEK_API_KEY
+    args:
+      temperature: 0
+  response_generator:
+    API: openai
+    model_id: deepseek-v4-pro
+    endpoint_url: https://opencode.ai/zen/go/v1
+    api_key_env: DEEPSEEK_API_KEY
+    args:
+      temperature: 0
+
+logging:
+  level: INFO

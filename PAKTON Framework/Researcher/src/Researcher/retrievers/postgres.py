@@ -1,0 +1,206 @@
+"""PostgreSQL-backed vector, BM25 and RRF retrieval."""
+
+from __future__ import annotations
+
+import os
+from collections import defaultdict
+from typing import Any, Callable
+
+from sqlalchemy import bindparam, create_engine, text
+
+from Researcher.types import Document
+from Researcher.utils import config, logger
+
+
+def _vector_literal(values: list[float]) -> str:
+    return "[" + ",".join(f"{float(value):.9g}" for value in values) + "]"
+
+
+class PostgresRetriever:
+    """The only database adapter used by the three public retrieval modes."""
+
+    def __init__(self, *, engine=None, embed_query: Callable[[str], list[float]] | None = None):
+        database_url = os.getenv("DATABASE_URL") or os.getenv("PAKTON_DATABASE_URL")
+        if engine is None and not database_url:
+            raise ValueError("DATABASE_URL is required for PostgreSQL retrieval")
+        self.engine = engine or create_engine(database_url, pool_pre_ping=True)
+        self.embed_query = embed_query or _default_query_encoder()
+
+    @staticmethod
+    def _document(row: dict[str, Any], mode: str, score: float, *, distance: bool = False) -> Document:
+        metadata = {
+            "source": row.get("file_name", ""),
+            "title": row.get("title", ""),
+            "retriever": mode,
+            "document_id": row["document_id"],
+            "chunk_id": row["chunk_id"],
+            "locator": row.get("locator") or {},
+            "source_section_id": row.get("source_section_id"),
+            "heading_path": row.get("heading_path") or [],
+            "content_sha256": row.get("content_sha256", ""),
+        }
+        metadata["vectordb_similarity_score" if mode == "vector" else "bm25_score" if mode == "bm25" else "rrf_score"] = score
+        if distance:
+            metadata["vectordb_similarity_score"] = 1.0 - score
+        return Document(page_content=row["page_content"], metadata=metadata)
+
+    @staticmethod
+    def _scope(session_id: str | None) -> str:
+        if not session_id or not str(session_id).strip():
+            raise ValueError("session_id is required; refusing an unscoped search")
+        return str(session_id)
+
+    def vector(
+        self,
+        query: str,
+        *,
+        session_id: str,
+        limit: int = 50,
+        document_ids: list[str] | None = None,
+    ) -> list[Document]:
+        if document_ids is not None and not document_ids:
+            return []
+        vector = self.embed_query(query)
+        document_filter = ""
+        params: dict[str, Any] = {
+            "vector": _vector_literal(vector),
+            "session_id": self._scope(session_id),
+            "limit": limit,
+        }
+        if document_ids is not None:
+            document_filter = " AND c.document_id IN :document_ids"
+            params["document_ids"] = list(document_ids)
+        statement = text(
+            f"""
+            SELECT c.chunk_id, c.document_id, c.page_content, c.locator,
+                   c.source_section_id, c.heading_path, c.content_sha256,
+                   d.title, d.file_name,
+                   c.embedding <=> CAST(:vector AS vector) AS distance
+            FROM document_chunks c
+            JOIN documents d ON d.document_id = c.document_id
+            WHERE d.session_id = :session_id AND d.processing_status = 'ready'{document_filter}
+            ORDER BY distance ASC, c.ordinal ASC
+            LIMIT :limit
+            """
+        )
+        if document_ids is not None:
+            statement = statement.bindparams(bindparam("document_ids", expanding=True))
+        return self._execute(statement, params, "vector", distance=True)
+
+    def bm25(
+        self,
+        query: str,
+        *,
+        session_id: str,
+        limit: int = 50,
+        document_ids: list[str] | None = None,
+    ) -> list[Document]:
+        if document_ids is not None and not document_ids:
+            return []
+        document_filter = ""
+        params: dict[str, Any] = {
+            "query": query.strip(),
+            "session_id": self._scope(session_id),
+            "limit": limit,
+        }
+        if document_ids is not None:
+            document_filter = " AND c.document_id IN :document_ids"
+            params["document_ids"] = list(document_ids)
+        # pg_search's @@@ operator and paradedb.score are intentionally isolated here.
+        statement = text(
+            f"""
+            SELECT c.chunk_id, c.document_id, c.page_content, c.locator,
+                   c.source_section_id, c.heading_path, c.content_sha256,
+                   d.title, d.file_name, paradedb.score(c.chunk_id) AS score
+            FROM document_chunks c
+            JOIN documents d ON d.document_id = c.document_id
+            WHERE d.session_id = :session_id AND d.processing_status = 'ready'{document_filter}
+              AND c.search_tokens @@@ :query
+            ORDER BY score DESC, c.ordinal ASC
+            LIMIT :limit
+            """
+        )
+        if document_ids is not None:
+            statement = statement.bindparams(bindparam("document_ids", expanding=True))
+        return self._execute(statement, params, "bm25")
+
+    def hybrid(
+        self,
+        query: str,
+        *,
+        session_id: str,
+        limit: int = 50,
+        candidate_limit: int | None = None,
+        rrf_k: int = 60,
+        document_ids: list[str] | None = None,
+    ) -> list[Document]:
+        candidate_limit = candidate_limit or max(limit * 4, 20)
+        vector_rows = self.vector(query, session_id=session_id, limit=candidate_limit, document_ids=document_ids)
+        lexical_rows = self.bm25(query, session_id=session_id, limit=candidate_limit, document_ids=document_ids)
+        if vector_rows and not lexical_rows:
+            logger.warning("Hybrid retrieval: BM25 returned no results")
+        elif lexical_rows and not vector_rows:
+            logger.warning("Hybrid retrieval: vector search returned no results")
+        merged: dict[str, Document] = {}
+        scores: defaultdict[str, float] = defaultdict(float)
+        for rank, row in enumerate(vector_rows, 1):
+            key = row.metadata["chunk_id"]
+            merged.setdefault(key, row)
+            scores[key] += 1.0 / (rrf_k + rank)
+        for rank, row in enumerate(lexical_rows, 1):
+            key = row.metadata["chunk_id"]
+            current = merged.setdefault(key, row)
+            current.metadata.update(row.metadata)
+            current.metadata["retriever"] = "hybrid"
+            scores[key] += 1.0 / (rrf_k + rank)
+        rows = sorted(merged.values(), key=lambda item: scores[item.metadata["chunk_id"]], reverse=True)[:limit]
+        for row in rows:
+            row.metadata["retriever"] = "hybrid"
+            row.metadata["rrf_score"] = scores[row.metadata["chunk_id"]]
+        return rows
+
+    def retrieve(
+        self,
+        query: str,
+        *,
+        mode: str = "hybrid",
+        session_id: str | None = None,
+        limit: int = 5,
+        document_ids: list[str] | None = None,
+    ) -> list[Document]:
+        if mode not in {"vector", "bm25", "hybrid"}:
+            raise ValueError("mode must be one of: vector, bm25, hybrid")
+        if mode == "vector":
+            return self.vector(query, session_id=self._scope(session_id), limit=limit, document_ids=document_ids)
+        if mode == "bm25":
+            return self.bm25(query, session_id=self._scope(session_id), limit=limit, document_ids=document_ids)
+        return self.hybrid(query, session_id=self._scope(session_id), limit=limit, document_ids=document_ids)
+
+    def _execute(self, statement, params: dict[str, Any], mode: str, *, distance: bool = False) -> list[Document]:
+        try:
+            with self.engine.connect() as connection:
+                rows = [dict(row) for row in connection.execute(statement, params).mappings().all()]
+            return [self._document(row, mode, float(row.get("distance", row.get("score", 0.0)) or 0.0), distance=distance) for row in rows]
+        except Exception as exc:
+            logger.error("%s retrieval failed: %s", mode, exc)
+            return []
+
+
+def _default_query_encoder() -> Callable[[str], list[float]]:
+    model = None
+
+    def encode(query: str) -> list[float]:
+        nonlocal model
+        if model is None:
+            from API.core.lextrace_documents.embeddings import BgeM3TextModel
+
+            revision = os.getenv("BGE_M3_REVISION", "")
+            if not revision:
+                raise ValueError("BGE_M3_REVISION must be configured")
+            model = BgeM3TextModel(revision=revision, device=os.getenv("BGE_DEVICE", "cpu"))
+        return model.embed([query])[0]
+
+    return encode
+
+
+__all__ = ["PostgresRetriever"]

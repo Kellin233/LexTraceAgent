@@ -1,0 +1,21 @@
+from __future__ import annotations
+
+from typing import Any
+
+from .base import BaseRetriever
+from .postgres import PostgresRetriever
+
+
+class HybridRetriever(BaseRetriever):
+    name = "hybrid"
+
+    def __init__(self, database: PostgresRetriever | None = None):
+        self.database = database or PostgresRetriever()
+
+    def retrieve(self, query: str, **kwargs: Any):
+        return self.database.hybrid(
+            query,
+            session_id=kwargs.get("session_id"),
+            limit=int(kwargs.get("k", 5)),
+            document_ids=kwargs.get("document_ids"),
+        )
