@@ -4,6 +4,7 @@ retrievers:
   hybrid: {top_k: 5}
 reranking: {use_reranker: false, top_k: 5}
 direct_context_max_chars: 100000
+tool_calling: {enabled: true, max_calls: 1}
 models:
   default:
     API: openai

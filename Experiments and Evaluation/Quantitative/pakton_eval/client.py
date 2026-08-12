@@ -24,6 +24,7 @@ class TaskResult:
     status: str
     response: str = ""
     chunks: list[dict[str, Any]] = field(default_factory=list)
+    tool_calling: dict[str, Any] = field(default_factory=dict)
     context_metadata: dict[str, Any] = field(default_factory=dict)
     error: str | None = None
     elapsed_ms: int = 0
@@ -166,6 +167,21 @@ class PaktonClient:
         task_response = task_data.get("task_response") or {}
         result_data = task_response.get("data") if isinstance(task_response, dict) else {}
         result_data = result_data if isinstance(result_data, dict) else {}
+        tool_calling = result_data.get("tool_calling")
+        if not isinstance(tool_calling, dict):
+            tool_calling = {"enabled": False, "used": False, "fallback_reason": None}
+        else:
+            enabled = bool(tool_calling.get("enabled", False))
+            used = bool(tool_calling.get("used", False)) if enabled else False
+            tool_calling = {
+                "enabled": enabled,
+                "used": used,
+                "fallback_reason": (
+                    tool_calling.get("fallback_reason")
+                    if enabled and not used
+                    else None
+                ),
+            }
         research_job = task_data.get("research_job") or {}
         error = None
         if status != "SUCCESS":
@@ -177,6 +193,7 @@ class PaktonClient:
             status=status,
             response=str(result_data.get("response", "") or ""),
             chunks=list(result_data.get("chunks") or []),
+            tool_calling=tool_calling,
             context_metadata=dict(result_data.get("context_metadata") or {}),
             error=error,
             elapsed_ms=int((time.monotonic() - started) * 1000),

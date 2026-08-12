@@ -29,6 +29,18 @@ def _db():
     return SessionLocal()
 
 
+def _tool_calling_status(result: dict) -> dict:
+    """Expose only a normalized Tool Calling status in task results."""
+    enabled = bool(result.get("tool_calling_enabled", False))
+    used = bool(result.get("tool_calling_used", False)) if enabled else False
+    reason = result.get("tool_calling_fallback_reason") if enabled and not used else None
+    return {
+        "enabled": enabled,
+        "used": used,
+        "fallback_reason": str(reason) if reason else None,
+    }
+
+
 def _direct_documents(db, document_ids: list[str], max_chars: int):
     """Build deterministic full-document context from persisted parse artifacts."""
     from Researcher.types import Document
@@ -235,6 +247,7 @@ def async_research(self, job_id: str):
         data = {
             "response": response,
             "chunks": chunks,
+            "tool_calling": _tool_calling_status(result),
         }
         if job.context_mode == "full_document":
             data["context_metadata"] = {
@@ -304,7 +317,11 @@ def async_process_query(self, query: str, thread_id: str | None = None, config: 
         ] if options.get("return_chunks", False) else []
         return create_task_response(
             "SUCCESS", self.request.id, "Research completed",
-            data={"response": result.get("response", ""), "chunks": chunks},
+            data={
+                "response": result.get("response", ""),
+                "chunks": chunks,
+                "tool_calling": _tool_calling_status(result),
+            },
         )
     except Exception as exc:
         if self.request.retries < self.max_retries:

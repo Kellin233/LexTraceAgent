@@ -82,6 +82,27 @@ Direct 全文任务：
 - 使用相同 `top_k`、轮询超时和任务重试配置；
 - 变体之间只改变上下文来源，以及是否执行查询改写。
 
+### Tool Calling 状态
+
+检索变体的查询改写会向模型暴露当前模式对应的唯一工具，并使用
+`tool_choice="auto"`。`auto` 允许模型不调用工具，因此它不保证每次请求都产生
+Tool Calling。服务端会严格校验工具名和参数；没有返回合法工具调用时使用原始查询
+继续检索，并将状态写入任务结果：
+
+```json
+{
+  "tool_calling": {
+    "enabled": true,
+    "used": false,
+    "fallback_reason": "exactly one retrieval tool call is required"
+  }
+}
+```
+
+Tool Calling 未启用或 `direct` 变体固定返回 `enabled=false`、`used=false`、
+`fallback_reason=null`。普通 fallback 是查询策略的警告，不写入
+`ResearchJob.error_message`，不会单独把任务标记为失败。
+
 ## ContractNLI 分类评测
 
 ## 评测目标

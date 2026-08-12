@@ -171,7 +171,11 @@ class PAKTON(RetrievalMethod):
     async def query(self, query: str, max_retries: int = 3):
         del max_retries
         if not self.session_id:
-            return [{"description": "error", "query_response": QueryResponse(retrieved_snippets=[])}]
+            return [{
+                "description": "error",
+                "query_response": QueryResponse(retrieved_snippets=[]),
+                "tool_calling": {"enabled": False, "used": False, "fallback_reason": None},
+            }]
         result = await asyncio.to_thread(
             self.client.research,
             self.session_id,
@@ -181,7 +185,11 @@ class PAKTON(RetrievalMethod):
             return_chunks=True,
         )
         if result.status != "SUCCESS":
-            return [{"description": "error", "query_response": QueryResponse(retrieved_snippets=[])}]
+            return [{
+                "description": "error",
+                "query_response": QueryResponse(retrieved_snippets=[]),
+                "tool_calling": result.tool_calling,
+            }]
         snippets = [
             snippet
             for rank, chunk in enumerate(result.chunks, 1)
@@ -189,7 +197,11 @@ class PAKTON(RetrievalMethod):
         ]
         limits = sorted({min(limit, self.top_k) for limit in (1, 2, 4, 8, 16, 32, 64)})
         return [
-            {"description": f"top_{limit}", "query_response": QueryResponse(retrieved_snippets=snippets[:limit])}
+            {
+                "description": f"top_{limit}",
+                "query_response": QueryResponse(retrieved_snippets=snippets[:limit]),
+                "tool_calling": result.tool_calling,
+            }
             for limit in limits
         ]
 

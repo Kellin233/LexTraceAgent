@@ -39,3 +39,6 @@ class RetrievalState(TypedDict, total=False):
     retrieval_mode: Optional[str]
     # Context index -> stable ID (chunk_id first, otherwise document_id, else "").
     citation_map: Optional[Dict[int, str]]
+    tool_calling_enabled: Optional[bool]
+    tool_calling_used: Optional[bool]
+    tool_calling_fallback_reason: Optional[str]

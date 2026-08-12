@@ -153,9 +153,15 @@ async def _run_async(
             }
             error_items = [item for item in responses if item.get("description") == "error"]
             error_text = "retrieval failed" if error_items else None
+            error_tool_calling = error_items[0].get("tool_calling") if error_items else None
             for cutoff in cutoffs:
                 item = response_by_cutoff.get(cutoff) or {}
                 query_response = item.get("query_response")
+                tool_calling = item.get("tool_calling") or error_tool_calling or {
+                    "enabled": False,
+                    "used": False,
+                    "fallback_reason": None,
+                }
                 retrieved = list(getattr(query_response, "retrieved_snippets", []) or [])
                 qa_result = QAResult(qa_gt=test, retrieved_snippets=retrieved)
                 by_cutoff[cutoff].append(qa_result)
@@ -168,6 +174,7 @@ async def _run_async(
                     "recall": qa_result.recall,
                     "precision": qa_result.precision,
                     "f1": _f1(qa_result.precision, qa_result.recall),
+                    "tool_calling": tool_calling,
                 }
                 if error_text:
                     record["error"] = error_text

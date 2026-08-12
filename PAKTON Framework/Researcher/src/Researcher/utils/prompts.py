@@ -20,23 +20,18 @@ Given a user query in natural language, your task is to:
    - **Optimized for Retrieval**: Uses precise terms that improve search accuracy.  
    - The query must be **straightforward**, while remaining **syntactically correct** and **easy to understand**.
 
-2. **Determine if tool usage is required** and **select the appropriate tools and call them**:  
-   - Identify whether external tools are needed to answer the refined query.  
-   - If necessary, choose the **most relevant tool(s)** for retrieval and call them.  
-   - Format the tool call correctly, ensuring that the refined query is passed as an argument.  
-   - Pay attention to the tool descriptions and arguments to make an informed choice.
-   - Ensure that the refined query aligns with the expected input format of the selected tool.
+2. **Prepare a retrieval query**: refine the user's question into a concise query that preserves the important legal terms and conditions. The server has already selected the retrieval mode and tool. Do not choose a tool, retrieval mode, document, session, scope, or top_k; only provide the refined query to the server-selected tool.
 
 Take into account the following instructions as well:
 <instructions>
 {instructions}
 </instructions>
 
-### **Guidelines for Refinement & Tool Selection:**  
+### **Guidelines for Refinement:**
     **Extract the core intent** from the user query.  
     **Summarize** the user query.  
     **Use precise terminology** for effective retrieval.  
-    **Identify if a tool is required**, and if so, call it with the refined query.  
+    **Call the server-selected retrieval tool exactly once when Tool Calling is enabled.**
 
 ### **Examples:**  
 

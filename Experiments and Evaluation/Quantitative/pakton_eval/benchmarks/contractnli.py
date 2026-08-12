@@ -121,6 +121,17 @@ def parse_label(response: str) -> str | None:
 
 def _metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
     successful_tasks = sum(record.get("task_status") == "SUCCESS" for record in records)
+    tool_records = [
+        record.get("tool_calling")
+        for record in records
+        if isinstance(record.get("tool_calling"), dict)
+    ]
+    tool_enabled = sum(bool(status.get("enabled")) for status in tool_records)
+    tool_used = sum(bool(status.get("used")) for status in tool_records)
+    tool_fallbacks = sum(
+        bool(status.get("enabled")) and not bool(status.get("used")) and bool(status.get("fallback_reason"))
+        for status in tool_records
+    )
     valid = [record for record in records if record.get("prediction") in LABELS]
     y_true = [record["expected"] for record in valid]
     y_pred = [record["prediction"] for record in valid]
@@ -139,6 +150,13 @@ def _metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
             "classification_report": {},
             "confusion_matrix_labels": list(LABELS),
             "confusion_matrix": [[0] * len(LABELS) for _ in LABELS],
+            "tool_calling": {
+                "records": len(tool_records),
+                "enabled": tool_enabled,
+                "used": tool_used,
+                "fallbacks": tool_fallbacks,
+                "use_rate": tool_used / tool_enabled if tool_enabled else 0.0,
+            },
         }
     report = classification_report(
         y_true, y_pred, labels=LABELS, output_dict=True, zero_division=0
@@ -159,6 +177,13 @@ def _metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
         "classification_report": report,
         "confusion_matrix_labels": list(LABELS),
         "confusion_matrix": confusion_matrix(y_true, y_pred, labels=LABELS).tolist(),
+        "tool_calling": {
+            "records": len(tool_records),
+            "enabled": tool_enabled,
+            "used": tool_used,
+            "fallbacks": tool_fallbacks,
+            "use_rate": tool_used / tool_enabled if tool_enabled else 0.0,
+        },
     }
 
 
@@ -219,6 +244,11 @@ def run(
                         "prediction": None,
                         "response": "",
                         "chunks": [],
+                        "tool_calling": {
+                            "enabled": False,
+                            "used": False,
+                            "fallback_reason": None,
+                        },
                         "error": indexing_error or "document indexing failed",
                     }
                 )
@@ -259,6 +289,7 @@ def run(
                         "task_status": result.status,
                         "response": result.response,
                         "chunks": result.chunks,
+                        "tool_calling": result.tool_calling,
                         "prediction": parse_label(result.response),
                         "elapsed_ms": result.elapsed_ms,
                         "error": result.error,
