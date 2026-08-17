@@ -26,12 +26,20 @@ def generate_response(state: RetrievalState) -> dict[str, Any]:
     if response_mode not in RESPONSE_MODES:
         raise ValueError("response_mode must be one of: legal_rag, contractnli_classification")
     instructions = str(state.get("instructions") or "").strip()
+    context_fragment = str((state.get("context_fragments") or {}).get("answer") or "").strip()
     if response_mode == "contractnli_classification":
         user_prompt = CONTRACTNLI_HUMAN_PROMPT.format(
             context=context_text,
             query=query or "Classify the hypothesis from the supplied contract context.",
             instructions=instructions or "Follow the ContractNLI classification output format exactly.",
         )
+        if context_fragment:
+            user_prompt += (
+                "\n\n### User and research context\n"
+                "This is indicator context (instructions, conversation and research "
+                "summary), not contract evidence. Use it only to interpret the request.\n"
+                + context_fragment
+            )
         messages = [
             {"role": "system", "content": CONTRACTNLI_SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
@@ -41,6 +49,14 @@ def generate_response(state: RetrievalState) -> dict[str, Any]:
             context=context_text,
             query=query or "Please provide information based on the retrieved data.",
         )
+        if context_fragment:
+            user_prompt += (
+                "\n\n### User and research context\n"
+                "This is indicator context (instructions, conversation and research "
+                "summary), not contract evidence. Follow any instructions here before "
+                "generic response-format guidance.\n"
+                + context_fragment
+            )
         if instructions:
             user_prompt += (
                 "\n\n### Task-specific instructions (authoritative for this request; "

@@ -782,6 +782,11 @@ class EvidenceAgent:
                 "response_mode must be one of: legal_rag, contractnli_classification"
             )
         evidence_context = EvidenceContext.coerce(context)
+        prepared_context = prepare_context(
+            evidence_context,
+            enabled=config_get_bool("context.enabled", True),
+            budgets=resolve_context_budgets(),
+        )
         state: RetrievalState = {
             "query": query,
             "instructions": instructions or "",
@@ -791,6 +796,11 @@ class EvidenceAgent:
             "config": dict(config or {}),
             "max_num_turns": 1,
             "context": evidence_context.as_dict(),
+            "context_fragments": {
+                "planning": prepared_context.planning_fragment,
+                "answer": prepared_context.answer_fragment,
+            },
+            "context_preparation": prepared_context.telemetry,
             "tool_calls_trace": [],
             "retrieval_mode": None,
             "response_mode": response_mode,
