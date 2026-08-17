@@ -52,7 +52,7 @@ dist/
 .eggs/
 MANIFEST
 
-# Frontend/Node.js specific
+# Node.js / JS tooling
 node_modules/
 /.pnp
 .pnp.js

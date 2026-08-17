@@ -30,7 +30,6 @@ The three YAML files are **component configurations mounted into the API and Cel
 |---|---|---:|
 | `pakton-dev-api` | FastAPI API and migration startup | `5001` |
 | `pakton-dev-worker` | Celery document, evidence, and ResearchAgent tasks | internal |
-| `pakton-dev-frontend` | Next.js v0.2 client | `3000` |
 | `pakton-dev-postgres` | PostgreSQL/pgvector/ParadeDB data store | internal |
 | `pakton-dev-rabbitmq` | Celery broker and management UI | `15672` (management) |
 | `pakton-dev-redis` | Celery result backend | internal |
@@ -39,7 +38,7 @@ There are no separate containers for the three logical framework roles. The API 
 
 ## Configuration and environment files
 
-`create-env-files.sh` creates the files consumed by the compose deployment. The component-specific files (`orchestrator.env`, `research_agent.env`, and `evidence_agent.env`) configure code loaded by the API/worker; they do not represent separately deployed agents. The compose file also consumes `api.env` and `frontend.env`.
+`create-env-files.sh` creates the files consumed by the compose deployment. The component-specific files (`orchestrator.env`, `research_agent.env`, and `evidence_agent.env`) configure code loaded by the API/worker; they do not represent separately deployed agents. The compose file also consumes `api.env`.
 
 Set the database, broker/result backend, model credentials, document root, and BGE-M3 revision before indexing. See the component examples in `development/` and [`PAKTON Framework/API/README.md`](../PAKTON%20Framework/API/README.md).
 
@@ -50,15 +49,14 @@ From the repository root, prepare the environment directory expected by the comp
 After the stack is healthy:
 
 - API health: `http://localhost:5001/health`
-- Frontend: `http://localhost:3000`
 - RabbitMQ management: `http://localhost:15672`
 
-The v0.2 frontend creates sessions, uploads documents, polls task status, and streams query steps from the PAKTON API. It does not require a LangGraph server.
+Clients call the PAKTON API directly to create sessions, upload documents, poll task status, and stream query steps. No web frontend or LangGraph server is required.
 
 ## Request flow
 
 ```text
-Frontend/client
+Client
   -> API (5001)
        -> PostgreSQL session/job/document state
        -> RabbitMQ -> Celery worker
@@ -72,7 +70,7 @@ For endpoint selection and session-scoped behavior, see [`PAKTON Framework/API/R
 
 ## Nginx boundary
 
-Nginx is an optional host reverse proxy. The checked-in development compose ports are `3000` for the frontend and `5001` for the API; the old `8501` Streamlit, evaluation, and examples routes are not part of this runtime description. Before deploying a public reverse proxy, verify the active site configuration against the compose file and API routes. See [`nginx/README.md`](nginx/README.md) for the currently documented boundary.
+Nginx is an optional host reverse proxy. The checked-in development compose exposes the API on `5001`. Before deploying a public reverse proxy, verify the active site configuration against the compose file and API routes. See [`nginx/README.md`](nginx/README.md) for the currently documented boundary.
 
 ## Production status
 

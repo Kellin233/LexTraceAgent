@@ -66,7 +66,6 @@ docker image prune -a -f
 log_info "Setting up environment variables..."
 
 # API environment files will be mounted into containers
-# Frontend env variables are baked into the Docker image at build time (no runtime files needed)
 log_info "Environment files prepared for container mounting"
 
 # Export environment variables for docker-compose
@@ -101,26 +100,6 @@ if [ $attempt -eq $max_attempts ]; then
     exit 1
 fi
 
-# Wait for Frontend to be ready
-log_info "Waiting for Frontend to be ready..."
-max_attempts=30
-attempt=0
-while [ $attempt -lt $max_attempts ]; do
-    if curl -f http://localhost:3000 > /dev/null 2>&1; then
-        log_info "Frontend is ready!"
-        break
-    fi
-    attempt=$((attempt + 1))
-    log_warn "Waiting for Frontend... ($attempt/$max_attempts)"
-    sleep 5
-done
-
-if [ $attempt -eq $max_attempts ]; then
-    log_error "Frontend failed to start"
-    $COMPOSE_CMD -f "$COMPOSE_FILE" logs web-app
-    exit 1
-fi
-
 # Show running containers
 log_info "Deployment complete! Running containers:"
 docker ps | grep pakton-dev
@@ -134,7 +113,6 @@ echo "---" >> "$DEPLOY_DIR/logs/deployment.log"
 log_info "✅ PAKTON dev deployment successful!"
 log_info "Services running on localhost ports:"
 log_info "  - API: http://localhost:5001"
-log_info "  - Frontend: http://localhost:3000"
 log_info "  - RabbitMQ Management: http://localhost:15672"
 log_info ""
 log_info "Add these to your Nginx configuration to expose via domain."

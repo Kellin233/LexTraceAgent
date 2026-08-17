@@ -1,6 +1,6 @@
 # PAKTON: Contract Analysis Runtime
 
-PAKTON is a modular framework for grounded analysis of long legal agreements. The current repository runtime is a FastAPI/Celery service backed by PostgreSQL/pgvector/ParadeDB retrieval, RabbitMQ, Redis, and a Next.js v0.2 frontend.
+PAKTON is a modular framework for grounded analysis of long legal agreements. The current repository runtime is a FastAPI/Celery service backed by PostgreSQL/pgvector/ParadeDB retrieval, RabbitMQ, and Redis.
 
 > **Runtime source of truth:** [`Docs/CURRENT_RUNTIME_ARCHITECTURE.md`](Docs/CURRENT_RUNTIME_ARCHITECTURE.md). The paper and poster linked below describe the historical research architecture and should not be read as a description of the current API/worker wiring.
 
@@ -42,8 +42,6 @@ PAKTON/
 ├── Orchestrator/                   # Query facade/workflow adapter
 ├── ResearchAgent/                # Multi-turn question/report controller
 ├── EvidenceAgent/                  # Retrieval and response generation
-├── Frontend/v0.2/               # Current Next.js client
-├── Frontend/v0.1/               # Legacy Streamlit client
 ├── deployment/                  # Development deployment and runtime configs
 ├── Docs/                        # Runtime and research documentation
 └── Experiments and Evaluation/  # Offline evaluation code
@@ -51,7 +49,7 @@ PAKTON/
 
 ## Infrastructure
 
-The checked-in development deployment runs API, Celery worker, frontend, PostgreSQL, RabbitMQ, and Redis containers. It does not run separate Orchestrator, ResearchAgent, or EvidenceAgent containers. The API entrypoint applies Alembic migrations before starting the service.
+The checked-in development deployment runs API, Celery worker, PostgreSQL, RabbitMQ, and Redis containers. It does not run separate Orchestrator, ResearchAgent, or EvidenceAgent containers. The API entrypoint applies Alembic migrations before starting the service.
 
 Document operations require a valid `session_id` and ready documents in that session. Jobs freeze their document scope before Celery execution; citations are validated against the frozen scope and canonical chunk content.
 

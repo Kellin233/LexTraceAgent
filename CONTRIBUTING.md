@@ -26,15 +26,10 @@ Before contributing, please:
 PAKTON is organized into several components, each with its own setup instructions:
 
 ### Core Framework
-- **[PAKTON Framework](./PAKTON%20Framework/README.md)** - Main multi-agent system implementation
+- **[PAKTON Framework](./PAKTON%20Framework/README.md)** - Main backend, agents, and API service
 
 ### Experiments and Evaluation
-- **[Frontend Development](./Experiments%20and%20Evaluation/Frontend/README.md)** - Web interface setup
-- **[Qualitative Evaluation](./Experiments%20and%20Evaluation/Qualitative/README.md)** - Human and automated evaluation tools
 - **[Quantitative Evaluation](./Experiments%20and%20Evaluation/Quantitative/README.md)** - Performance benchmarking tools
-
-### Machine Learning Experimentation
-- **[ML Experiments](./Machine%20Learning%20Experimentation/README.md)** - Additional ML research tools
 
 **Important**: Please refer to the README.md file in each subdirectory for specific setup instructions, dependencies, and requirements.
 

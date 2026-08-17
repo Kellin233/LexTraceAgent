@@ -4,7 +4,7 @@ This list excludes `Experiments and Evaluation/`. It records code that is not re
 
 ## A. Low-risk candidates after confirming public-package compatibility
 
-These have no current API/Celery/frontend production caller in the repository.
+These have no current API/Celery production caller in the repository.
 
 - `PAKTON Framework/Orchestrator/src/Orchestrator/utils/prompts.py`: `PARSING_PROMPT`, `ORCHESTRATOR_SYSTEM_PROMPT`. Both are marked `DORMANT_NOT_WIRED`; only package exports reference them. Deleting them requires removing the exports from `Orchestrator/utils/__init__.py`.
 - `PAKTON Framework/Orchestrator/src/Orchestrator/graph/builder.py` and `graph/__init__.py`: old indexing GraphBuilder compatibility shell.
@@ -21,9 +21,8 @@ These have no current API/Celery/frontend production caller in the repository.
 - `API/core/lextrace_documents/ingest.py`, `pipeline.py`, `parsers.py`, `repository.py`, `storage.py`, and the alternate parts of `structural.py`. They are not imported by the canonical `/index/document/` worker, but contain a separate document lifecycle and database-facing models.
 - `PAKTON Framework/Orchestrator/src/Orchestrator/models/llm.py`, `models/openai.py`, `tools/research_tool.py`, and `types/state.py`. They are not used by the current facade, but are public package paths.
 - `POST /query/celery` and `API/tasks.py:async_process_query`. The `loop_enabled=false` branch is still reachable and is used by legacy tests/clients.
-- `POST /query/sse`, `POST /evidence/`, and `POST /research/`. They remain real API routes and are used by tests or external clients even though the current v0.2 frontend primarily uses `stream_steps`.
-- `PAKTON Framework/Frontend/v0.1/`. It is not the current v0.2 deployment target, but it is a runnable Streamlit client that calls current API endpoints.
-- Component examples, notebooks, and `API/tests/demo_frontend/`. They are not production runtime, but removing them reduces integration and regression coverage.
+- `POST /query/sse`, `POST /evidence/`, and `POST /research/`. They remain real API routes and are used by tests or external clients.
+- Component examples and notebooks. They are not production runtime, but removing them reduces integration and regression coverage.
 
 ## C. Do not delete
 
@@ -34,5 +33,5 @@ The following are required by current production paths:
 - `API/core/documents.py`, Docling V2 parser/structure, normalizer, chunker, embeddings, and search-token code.
 - `EvidenceAgent/agent.py`, `retrieval_tools.py`, PostgreSQL retrievers, `citations.py`, and graph/nodes `reranking.py`, `response_generator.py`.
 - `ResearchAgent/agent.py` and all twelve prompts invoked by it, including report refinement.
-- `Orchestrator/agent.py` facade and the v0.2 frontend/session/task/stream integration.
+- `Orchestrator/agent.py` facade and the session/task/stream integration.
 - `API/core/direct_context.py` and the direct research migration/path.

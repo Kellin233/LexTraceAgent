@@ -120,7 +120,7 @@ CELERY_RESULT_BACKEND
 DOCUMENT_ROOT
 ```
 
-The API entrypoint waits for PostgreSQL and runs `alembic upgrade head` before starting. The development compose file provides API, worker, frontend, PostgreSQL, RabbitMQ, and Redis.
+The API entrypoint waits for PostgreSQL and runs `alembic upgrade head` before starting. The development compose file provides API, worker, PostgreSQL, RabbitMQ, and Redis.
 
 ## Authentication
 

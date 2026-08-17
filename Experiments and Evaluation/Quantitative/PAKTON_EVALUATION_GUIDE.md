@@ -829,14 +829,6 @@ curl http://localhost:5001/health
 
 ## 与 legacy 评测脚本的区别
 
-原始脚本仍保留在原目录中，主要用于历史结果和实现对照：
-
-```text
-Experiments and Evaluation/Quantitative/
-├── Classification Performance - ContractNLI/experimentsLibrary/experimentsScript.py
-└── RAG Performance - LegalBenchRAG/legalbenchrag/legalbenchrag/benchmark.py
-```
-
 当前统一入口是：
 
 ```text

@@ -1,6 +1,6 @@
 # PAKTON Framework
 
-This directory contains the runtime framework for contract analysis. The current production implementation is a FastAPI/Celery service backed by PostgreSQL, pgvector/ParadeDB retrieval, RabbitMQ, Redis, and the v0.2 web frontend.
+This directory contains the runtime framework for contract analysis. The current production implementation is a FastAPI/Celery service backed by PostgreSQL, pgvector/ParadeDB retrieval, RabbitMQ, and Redis.
 
 For the authoritative runtime map, see [`Docs/CURRENT_RUNTIME_ARCHITECTURE.md`](../Docs/CURRENT_RUNTIME_ARCHITECTURE.md).
 
@@ -33,10 +33,6 @@ query extraction / Tool Calling (up to three queries)
 
 The direct research mode bypasses retrieval and supplies persisted full-document context to the response generator.
 
-### Frontend
-
-`Frontend/v0.2/` is the current Next.js client. It creates sessions, uploads documents, polls task status, and streams query steps from `/query/stream_steps/sse`. `Frontend/v0.1/` is a legacy Streamlit client and is not the current v0.2 deployment target.
-
 ## Endpoint-to-workflow map
 
 | Endpoint | Runtime path |
@@ -58,7 +54,7 @@ Development deployment mounts these component configuration files into the API a
 - `deployment/development/config.research_agent.yaml`
 - `deployment/development/config.evidence_agent.yaml`
 
-They are runtime component configurations, not three independent agent services. The development compose file runs an API container, one Celery worker, a Next.js frontend, PostgreSQL, RabbitMQ, and Redis.
+They are runtime component configurations, not three independent agent services. The development compose file runs an API container, one Celery worker, PostgreSQL, RabbitMQ, and Redis.
 
 ## Local development
 

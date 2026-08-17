@@ -7,7 +7,6 @@ This guide describes the verified development reverse-proxy boundary. It does no
 The checked-in development compose stack publishes:
 
 - API: `localhost:5001`
-- v0.2 frontend: `localhost:3000`
 - RabbitMQ management: `localhost:15672`
 - PostgreSQL, Redis, and RabbitMQ broker ports remain internal to the compose network in `docker-compose.dev.yml`.
 
@@ -15,7 +14,6 @@ The host nginx site `dev.pakton.site` should expose:
 
 ```text
 dev.pakton.site/api/  -> http://localhost:5001  (strip /api before proxying)
-dev.pakton.site/      -> http://localhost:3000
 dev.pakton.site/health -> nginx health response
 ```
 
@@ -67,16 +65,10 @@ curl -i https://dev.pakton.site/health
 curl -i https://dev.pakton.site/api/health
 ```
 
-The frontend should load through `/`; API requests from a browser should use a base URL ending in `/api`:
-
-```text
-NEXT_PUBLIC_ARCHIVIST_API_URL=https://dev.pakton.site/api
-```
-
-The frontend variable name is retained for compatibility; it points to the PAKTON API, not an Archivist service.
+Clients should call the PAKTON API with a base URL ending in `/api`, e.g. `https://dev.pakton.site/api`.
 
 ## Production boundary
 
-`deployment/nginx/pakton.site` currently contains a host-specific example with `/api/` to port `5001` plus legacy `/`, `/evaluation/`, and `/examples/` upstreams. Those latter services are not defined by the checked-in development compose file, and no production compose topology is present. Treat that file as an operational artifact requiring verification, not as the current canonical production deployment description.
+`deployment/nginx/pakton.site` contains a host-specific example mapping `/api/` to port `5001`. No production compose topology is present. Treat that file as an operational artifact requiring verification, not as the current canonical production deployment description.
 
 For the runtime component and endpoint map, see [`Docs/CURRENT_RUNTIME_ARCHITECTURE.md`](../../Docs/CURRENT_RUNTIME_ARCHITECTURE.md).

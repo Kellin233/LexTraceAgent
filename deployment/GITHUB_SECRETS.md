@@ -60,15 +60,10 @@ Required GitHub Secrets for PAKTON CI/CD deployment.
 
 ---
 
-## Frontend Configuration
+## Local Development Flag
 
 | Secret Name | Required | Description |
 |------------|----------|-------------|
-| `DEV_NEXT_PUBLIC_SUPABASE_URL` | ✅ | Supabase URL (public) |
-| `DEV_NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | Supabase anon key |
-| `DEV_NEXT_PUBLIC_SUPABASE_URL_DOCUMENTS` | ✅ | Supabase docs URL |
-| `DEV_NEXT_PUBLIC_SUPABASE_ANON_KEY_DOCUMENTS` | ✅ | Supabase docs key |
-| `DEV_NEXT_PUBLIC_ORCHESTRATOR_API_URL` | ✅ | PAKTON API base URL used by the Orchestrator facade |
 | `DEV_LOCAL_DEVELOPMENT` | ✅ | Set to `true` for dev |
 
 ---
