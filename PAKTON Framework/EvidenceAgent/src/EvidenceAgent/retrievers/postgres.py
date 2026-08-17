@@ -149,11 +149,11 @@ class PostgresRetriever:
         if document_ids is not None and not document_ids:
             return []
         scoped_session = self._scope(session_id)
-        try:
-            safe_query = _build_bm25_query(query)
-        except Exception as exc:
-            logger.warning("BM25 query tokenization failed; returning no lexical results: %s", exc)
-            return []
+        # Tokenization failures must propagate: a broken tokenizer is an
+        # infrastructure failure, not a legitimate zero-hit result. Only a
+        # genuinely empty token list (e.g. punctuation-only input) is treated
+        # as an empty search.
+        safe_query = _build_bm25_query(query)
         if not safe_query:
             logger.warning("BM25 query is empty after tokenization")
             return []

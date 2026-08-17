@@ -7,8 +7,62 @@ import re
 from typing import Any
 
 from EvidenceAgent.types import Document
+from EvidenceAgent.utils import logger
 
 _CITATION = re.compile(r"\[(\d+)\]")
+
+# Stable machine-readable codes for citation rejections.  Prose reasons are
+# mapped here so telemetry and task payloads stay comparable across versions.
+REASON_CODES = {
+    "document outside research scope": "scope_mismatch",
+    "content hash mismatch": "content_hash_mismatch",
+    "invalid locator": "invalid_locator",
+    "missing citation identity": "missing_identity",
+    "missing content hash": "missing_hash",
+    "missing source content hash": "missing_hash",
+    "research job/session mismatch": "job_session_mismatch",
+    "document outside research job scope": "scope_mismatch",
+    "chunk is not in the current session": "chunk_not_found",
+    "chunk is outside the research job scope": "scope_mismatch",
+    "stored chunk hash mismatch": "stored_hash_mismatch",
+    "retrieved content does not match stored chunk": "stored_content_mismatch",
+    "citation validation failed": "exception",
+    "canonical document not found": "not_found",
+    "canonical job/session mismatch": "job_session_mismatch",
+    "canonical source hash mismatch": "source_hash_mismatch",
+    "canonical content mismatch": "content_mismatch",
+    "canonical stored chunk not found": "chunk_not_found",
+    "citation is not in the final context": "not_in_candidate_set",
+}
+FALLBACK_REASON_CODE = "invalid"
+
+
+def _reason_code(reason: str) -> str:
+    return REASON_CODES.get(reason, FALLBACK_REASON_CODE)
+
+
+def _record_rejection(
+    diagnostics: list[dict[str, Any]] | None,
+    *,
+    stage: str,
+    reason: str,
+    citation_number: int | None = None,
+    document_index: int | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> None:
+    if diagnostics is None:
+        return
+    entry = {
+        "stage": stage,
+        "reason_code": _reason_code(reason),
+        "reason": reason,
+        "citation_number": citation_number,
+        "document_index": document_index,
+        "document_id": (metadata or {}).get("document_id"),
+        "chunk_id": (metadata or {}).get("chunk_id"),
+    }
+    diagnostics.append(entry)
+    logger.warning("Citation rejected: %s", entry)
 
 
 def _citation_quote(page_content: str, limit: int = 240) -> str:
@@ -111,8 +165,12 @@ def _canonical_full_document(
     *,
     job_id: str | None = None,
     scope_document_ids: set[str] | None = None,
-) -> Document | None:
-    """Canonicalize a direct context from the persisted source artifact."""
+) -> tuple[Document | None, str]:
+    """Canonicalize a direct context from the persisted source artifact.
+
+    Returns ``(document, reason)`` where ``reason`` is non-empty when the
+    document is ``None`` (fail-closed with an observable cause).
+    """
     try:
         from API.core.direct_context import read_direct_source
         from API.database import StoredDocument
@@ -126,9 +184,9 @@ def _canonical_full_document(
             or stored.session_id != session_id
             or stored.processing_status != "ready"
         ):
-            return None
+            return None, "canonical document not found"
         if scope_document_ids is not None and document_id not in scope_document_ids:
-            return None
+            return None, "document outside research scope"
         if job_id:
             from API.database import ResearchJob
 
@@ -138,15 +196,15 @@ def _canonical_full_document(
                 or job.session_id != session_id
                 or document_id not in set(job.scope_document_ids or [])
             ):
-                return None
+                return None, "canonical job/session mismatch"
 
         source, source_hash = read_direct_source(stored)
         if metadata.get("source_content_sha256") != source_hash:
-            return None
+            return None, "canonical source hash mismatch"
         content = document.page_content
         content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
         if metadata.get("content_sha256") != content_hash or not source.startswith(content):
-            return None
+            return None, "canonical content mismatch"
 
         canonical_metadata = dict(metadata)
         canonical_metadata.update(
@@ -159,9 +217,12 @@ def _canonical_full_document(
                 "source_content_sha256": source_hash,
             }
         )
-        return Document(page_content=source[: len(content)], metadata=canonical_metadata)
-    except Exception:
-        return None
+        return (
+            Document(page_content=source[: len(content)], metadata=canonical_metadata),
+            "",
+        )
+    except Exception as exc:
+        return None, f"citation validation failed: {type(exc).__name__}: {exc}"
 
 
 def _canonical_document(
@@ -171,8 +232,12 @@ def _canonical_document(
     *,
     job_id: str | None = None,
     scope_document_ids: set[str] | None = None,
-) -> Document | None:
-    """Use only title, locator and text read back from PostgreSQL/artifacts."""
+) -> tuple[Document | None, str]:
+    """Use only title, locator and text read back from PostgreSQL/artifacts.
+
+    Returns ``(document, reason)`` where ``reason`` is non-empty when the
+    document is ``None`` (fail-closed with an observable cause).
+    """
     if (document.metadata or {}).get("context_source") == "full_document":
         return _canonical_full_document(
             document,
@@ -196,10 +261,10 @@ def _canonical_document(
             .first()
         )
         if row is None:
-            return None
+            return None, "canonical stored chunk not found"
         chunk, stored = row
         if not isinstance(chunk.locator, dict) or not _valid_locator(chunk.locator):
-            return None
+            return None, "invalid locator"
         metadata = dict(document.metadata)
         metadata.update(
             {
@@ -212,9 +277,9 @@ def _canonical_document(
                 "content_sha256": chunk.content_sha256,
             }
         )
-        return Document(page_content=chunk.page_content, metadata=metadata)
-    except Exception:
-        return None
+        return Document(page_content=chunk.page_content, metadata=metadata), ""
+    except Exception as exc:
+        return None, f"citation validation failed: {type(exc).__name__}: {exc}"
 
 
 def materialize_citations(
@@ -225,38 +290,65 @@ def materialize_citations(
     session_id: str | None = None,
     job_id: str | None = None,
     scope_document_ids: list[str] | set[str] | None = None,
+    diagnostics: list[dict[str, Any]] | None = None,
 ) -> str:
     if not answer:
         return answer
     scope = set(scope_document_ids) if scope_document_ids is not None else None
     valid: dict[str, Document] = {}
     for index, document in enumerate(documents, 1):
-        if not _valid_document(
+        ok, reason = _valid_document(
             document,
             db=db,
             session_id=session_id,
             job_id=job_id,
             scope_document_ids=scope,
-        )[0]:
+        )
+        if not ok:
+            _record_rejection(
+                diagnostics,
+                stage="validation",
+                reason=reason,
+                citation_number=index,
+                document_index=index,
+                metadata=document.metadata,
+            )
             continue
-        canonical = (
-            _canonical_document(
+        if db is not None:
+            canonical, canonical_reason = _canonical_document(
                 document,
                 db,
                 session_id,
                 job_id=job_id,
                 scope_document_ids=scope,
             )
-            if db is not None
-            else document
-        )
-        if canonical is not None:
+            if canonical is None:
+                _record_rejection(
+                    diagnostics,
+                    stage="canonicalization",
+                    reason=canonical_reason,
+                    citation_number=index,
+                    document_index=index,
+                    metadata=document.metadata,
+                )
+                continue
             valid[str(index)] = canonical
+        else:
+            valid[str(index)] = document
     referenced: list[str] = []
+    reported_reference: set[str] = set()
 
     def keep(match: re.Match[str]) -> str:
         number = match.group(1)
         if number not in valid:
+            if number not in reported_reference:
+                reported_reference.add(number)
+                _record_rejection(
+                    diagnostics,
+                    stage="reference",
+                    reason="citation is not in the final context",
+                    citation_number=int(number),
+                )
             return ""
         if number not in referenced:
             referenced.append(number)

@@ -124,7 +124,7 @@ def research_context_text(research_context: Any) -> str:
                 sections.append(f"{key.capitalize()}:\n- " + "\n- ".join(items))
     if sections:
         return "\n\n".join(sections)
-    return "" if not research_context else str(research_context).strip()
+    return ""
 
 
 def truncate_text(text: str, budget: int) -> tuple[str, bool]:
@@ -233,6 +233,9 @@ def prepare_context(
         planning_sections.append(f"Conversation:\n{conv_text}")
     planning_fragment = "\n\n".join(planning_sections)
 
+    # Generation fragment carries user context and the research summary; the
+    # conversation tail stays in the planning fragment to avoid duplication
+    # when both are injected into the same model-visible message.
     answer_sections: list[str] = []
     if parts:
         answer_sections.append(
@@ -241,8 +244,6 @@ def prepare_context(
         )
     if rc_text:
         answer_sections.append(f"Research summary:\n{rc_text}")
-    if conv_text:
-        answer_sections.append(f"Conversation:\n{conv_text}")
     answer_fragment = "\n\n".join(answer_sections)
 
     telemetry["fragments"]["planning_chars"] = len(planning_fragment)

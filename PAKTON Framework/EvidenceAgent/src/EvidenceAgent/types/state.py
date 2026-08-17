@@ -57,3 +57,4 @@ class RetrievalState(TypedDict, total=False):
     evidence_stop_reason: Optional[str]
     evidence_telemetry: Optional[Dict[str, Any]]
     reranker_telemetry: Optional[Dict[str, Any]]
+    grounding_telemetry: Optional[Dict[str, Any]]

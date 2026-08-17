@@ -24,10 +24,29 @@ reranking:
   batch_size: 4
   max_length: 512
 direct_context_max_chars: 100000
+context:
+  enabled: true
+  budgets:
+    research_context_chars: 2000
+    user_context_chars: 2000
+    conversation_max_turns: 6
+    conversation_turn_chars: 4000
+    conversation_total_chars: 12000
 tool_selection: server
 tool_calling: {max_calls: 3, observation_top_k: 16}
+grounding:
+  enabled: true
+  max_checks: 2
+  max_repairs: 1
 models:
   default:
+    API: openai
+    model_id: deepseek-v4-flash
+    endpoint_url: https://opencode.ai/zen/go/v1
+    api_key_env: DEEPSEEK_API_KEY
+    args:
+      temperature: 0
+  grounding_verifier:
     API: openai
     model_id: deepseek-v4-flash
     endpoint_url: https://opencode.ai/zen/go/v1

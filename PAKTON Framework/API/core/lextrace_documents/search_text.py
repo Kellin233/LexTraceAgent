@@ -5,10 +5,6 @@ from __future__ import annotations
 import re
 import unicodedata
 
-_TOKEN_PATTERN = re.compile(
-    r"[\u4e00-\u9fff]+|[A-Za-z]+(?:[-_][A-Za-z0-9]+)*|\d+(?:\.\d+)?"
-)
-
 
 def normalize_search_text(value: str) -> str:
     """只做不会改变合同含义的轻量规范化。"""
@@ -22,23 +18,24 @@ def normalize_search_text(value: str) -> str:
 def tokenize_search_text(value: str) -> list[str]:
     """生成用于 tsvector 和内存检索的稳定 token。
 
-    jieba 是生产推荐依赖；没有安装时使用正则分词，保证测试和最小运行环境
-    仍然可以完成可解释的关键词检索。
+    jieba 是生产依赖；未安装或分词失败时直接抛出，绝不静默降级——分词失败
+    必须报错，而不是伪装成"没有命中"。
     """
 
     normalized = normalize_search_text(value)
     if not normalized:
         return []
-    try:
-        import jieba
+    import jieba
 
-        raw_tokens = jieba.lcut(normalized, HMM=False)
-    except ImportError:
-        raw_tokens = _TOKEN_PATTERN.findall(normalized)
+    raw_tokens = jieba.lcut(normalized, HMM=False)
     tokens: list[str] = []
     for raw in raw_tokens:
         token = normalize_search_text(str(raw))
         if not token or token.isspace():
+            continue
+        # Punctuation-only tokens (apostrophes, parentheses, colons, percent
+        # signs) carry no keyword meaning and must not become search tokens.
+        if not re.search(r"[\u4e00-\u9fffA-Za-z0-9]", token):
             continue
         # 对连续中文短语保留原词，同时保留二字和三字窗口，弥补用户输入与
         # 合同原文分词边界不一致的情况。

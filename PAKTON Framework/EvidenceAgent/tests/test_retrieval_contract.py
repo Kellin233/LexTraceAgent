@@ -1,5 +1,7 @@
 import threading
 
+import pytest
+
 from EvidenceAgent.graph.nodes import reranking as reranking_node
 from EvidenceAgent.retrievers.postgres import PostgresRetriever, _build_bm25_query
 from EvidenceAgent.types import Document
@@ -131,6 +133,35 @@ def test_bm25_empty_query_still_requires_session_scope():
         assert "session_id is required" in str(exc)
     else:
         raise AssertionError("unscoped BM25 search must be rejected")
+
+
+def test_bm25_tokenization_failure_propagates(monkeypatch):
+    import EvidenceAgent.retrievers.postgres as postgres
+
+    def boom(query):
+        raise RuntimeError("tokenizer down")
+
+    monkeypatch.setattr(postgres, "_build_bm25_query", boom)
+    retriever = _CapturePostgres()
+    with pytest.raises(RuntimeError, match="tokenizer down"):
+        retriever.bm25("question", session_id="session-a")
+    # A failed tokenizer must never look like a legitimate zero-hit result.
+    assert retriever.calls == []
+
+
+def test_hybrid_propagates_bm25_tokenization_failure(monkeypatch):
+    import EvidenceAgent.retrievers.postgres as postgres
+
+    def boom(query):
+        raise RuntimeError("tokenizer down")
+
+    monkeypatch.setattr(postgres, "_build_bm25_query", boom)
+    retriever = _CapturePostgres()
+    # vector() needs the BGE-M3 embedding lock/model; stub it to isolate the
+    # lexical-side propagation under test.
+    monkeypatch.setattr(retriever, "vector", lambda query, **kwargs: [])
+    with pytest.raises(RuntimeError, match="tokenizer down"):
+        retriever.hybrid("question", session_id="session-a")
 
 
 def test_vector_keeps_original_query_text():

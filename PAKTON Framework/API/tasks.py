@@ -221,6 +221,7 @@ def async_evidence(self, job_id: str):
         from EvidenceAgent.citations import materialize_citations
 
         options = dict(job.search_config or {})
+        citation_diagnostics: list[dict[str, Any]] = []
         context_info = []
         if job.context_mode == "full_document":
             documents, context_info = _direct_documents(
@@ -247,6 +248,7 @@ def async_evidence(self, job_id: str):
                 session_id=job.session_id,
                 job_id=job.job_id,
                 scope_document_ids=job.scope_document_ids or [],
+                diagnostics=citation_diagnostics,
             )
         else:
             options["mode"] = job.retrieval_mode
@@ -269,6 +271,7 @@ def async_evidence(self, job_id: str):
                 session_id=job.session_id,
                 job_id=job.job_id,
                 scope_document_ids=job.scope_document_ids or [],
+                diagnostics=citation_diagnostics,
             )
         chunks = []
         include_chunks = (
@@ -299,6 +302,12 @@ def async_evidence(self, job_id: str):
             "context_top_k": ((result or {}).get("config") or {}).get("context_top_k"),
             "query_prompt_profile": ((result or {}).get("config") or {}).get("query_prompt_profile"),
             "evidence_telemetry": (result or {}).get("evidence_telemetry"),
+            "citation_validation": {
+                "status": "reported" if citation_diagnostics else "clean",
+                "accepted_count": len(set(re.findall(r"\[(\d+)\]", response))),
+                "rejected_count": len(citation_diagnostics),
+                "rejections": citation_diagnostics,
+            },
         }
         if job.context_mode == "full_document":
             data["context_metadata"] = {
@@ -628,6 +637,9 @@ def async_research(self, job_id: str):
         raw_report = str(result.get("report", "") or "")
         raw_conclusion = str(result.get("conclusion", "") or "")
         raw_response = str(result.get("response", "") or raw_conclusion or raw_report)
+        report_diagnostics: list[dict[str, Any]] = []
+        conclusion_diagnostics: list[dict[str, Any]] = []
+        response_diagnostics: list[dict[str, Any]] = []
         report = materialize_citations(
             raw_report,
             documents,
@@ -635,6 +647,7 @@ def async_research(self, job_id: str):
             session_id=job.session_id,
             job_id=job.job_id,
             scope_document_ids=scope_document_ids,
+            diagnostics=report_diagnostics,
         )
         conclusion = materialize_citations(
             raw_conclusion,
@@ -643,6 +656,7 @@ def async_research(self, job_id: str):
             session_id=job.session_id,
             job_id=job.job_id,
             scope_document_ids=scope_document_ids,
+            diagnostics=conclusion_diagnostics,
         )
         response = materialize_citations(
             raw_response,
@@ -651,7 +665,18 @@ def async_research(self, job_id: str):
             session_id=job.session_id,
             job_id=job.job_id,
             scope_document_ids=scope_document_ids,
+            diagnostics=response_diagnostics,
         )
+        citation_diagnostics = [
+            {**entry, "output": "report"}
+            for entry in report_diagnostics
+        ] + [
+            {**entry, "output": "conclusion"}
+            for entry in conclusion_diagnostics
+        ] + [
+            {**entry, "output": "response"}
+            for entry in response_diagnostics
+        ]
         include_chunks = bool((job.search_config or {}).get("return_chunks", False))
         external_chunks = [
             {"page_content": document.page_content, "metadata": _json_safe(document.metadata)}
@@ -694,6 +719,16 @@ def async_research(self, job_id: str):
             "userContext": metadata["user_context"],
             "userInstructions": job.instructions,
             "thread_id": thread_id,
+            "citation_validation": {
+                "status": "reported" if citation_diagnostics else "clean",
+                "accepted_count": len(
+                    set(re.findall(r"\[(\d+)\]", response))
+                    | set(re.findall(r"\[(\d+)\]", report))
+                    | set(re.findall(r"\[(\d+)\]", conclusion))
+                ),
+                "rejected_count": len(citation_diagnostics),
+                "rejections": citation_diagnostics,
+            },
         }
         job.retrieval_snapshot = [
             {

@@ -20,6 +20,7 @@ from collections.abc import Mapping
 from typing import Any, Callable, Optional
 
 from EvidenceAgent.capabilities import Capability, CapabilityRegistry
+from EvidenceAgent.context import normalise_turns
 from ResearchAgent.models import get_default_llm
 from ResearchAgent.utils import (
     ANSWER_REFINING_PROMPT,
@@ -1239,11 +1240,16 @@ class ResearchAgent:
                 )
 
                 research_context = self.build_research_context(report, gaps)
+                branch_user_context: dict[str, Any] = {}
+                if context_text:
+                    branch_user_context["text"] = context_text
+                if instructions:
+                    branch_user_context["instructions"] = instructions
                 branch_contexts = [
                     {
                         "query": question,
-                        "conversation_turns": list(messages),
-                        "user_context": {"text": context_text} if context_text else {},
+                        "conversation_turns": normalise_turns(list(messages)),
+                        "user_context": branch_user_context,
                         "research_context": research_context,
                         "scope_document_ids": list(resolved_scope or []),
                     }

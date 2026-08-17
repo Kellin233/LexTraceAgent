@@ -23,6 +23,76 @@ def test_citation_is_server_materialized():
     assert "[1]" in result and "[99]" not in result and "exact source quote" in result
 
 
+def test_citation_rejection_records_structured_reason():
+    value = Document(
+        "some text",
+        {"document_id": "doc-1", "chunk_id": "c-1", "locator": {}},
+    )
+    diagnostics: list[dict] = []
+    result = materialize_citations(
+        "Answer [1]",
+        [value],
+        db=None,
+        session_id="session-1",
+        scope_document_ids=["doc-other"],
+        diagnostics=diagnostics,
+    )
+    assert result == "Answer "
+    assert len(diagnostics) == 2
+    entry = diagnostics[0]
+    assert entry["stage"] == "validation"
+    assert entry["reason_code"] == "scope_mismatch"
+    assert entry["citation_number"] == 1
+    assert entry["document_id"] == "doc-1"
+    # The same citation also becomes a dangling reference after the document is
+    # rejected; both causes are observable.
+    assert diagnostics[1]["stage"] == "reference"
+    assert diagnostics[1]["reason_code"] == "not_in_candidate_set"
+
+
+def test_citation_missing_reference_is_structured():
+    value = Document("valid content", {"title": "Contract", "locator": {}})
+    diagnostics: list[dict] = []
+    result = materialize_citations("Answer [1] ghost [99]", [value], diagnostics=diagnostics)
+    assert "[1]" in result
+    assert "[99]" not in result
+    reference_entries = [entry for entry in diagnostics if entry["stage"] == "reference"]
+    assert len(reference_entries) == 1
+    assert reference_entries[0]["reason_code"] == "not_in_candidate_set"
+    assert reference_entries[0]["citation_number"] == 99
+
+
+def test_citation_valid_produces_no_diagnostics():
+    value = Document("valid content", {"title": "Contract", "locator": {}})
+    diagnostics: list[dict] = []
+    result = materialize_citations("Answer [1]", [value], diagnostics=diagnostics)
+    assert "[1]" in result
+    assert diagnostics == []
+
+
+def test_citation_content_hash_mismatch_is_structured():
+    value = Document(
+        "inconsistent content",
+        {
+            "document_id": "doc-1",
+            "chunk_id": "c-1",
+            "locator": {},
+            "content_sha256": hashlib.sha256(b"totally different").hexdigest(),
+        },
+    )
+    diagnostics: list[dict] = []
+    result = materialize_citations(
+        "Answer [1]",
+        [value],
+        db=None,
+        session_id="session-1",
+        diagnostics=diagnostics,
+    )
+    assert result == "Answer "
+    assert diagnostics[0]["stage"] == "validation"
+    assert diagnostics[0]["reason_code"] == "content_hash_mismatch"
+
+
 def test_response_uses_plain_messages():
     class FakeModel:
         def complete(self, messages, **kwargs):

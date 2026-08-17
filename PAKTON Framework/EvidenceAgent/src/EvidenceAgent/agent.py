@@ -11,6 +11,12 @@ from typing import Any, Mapping, Optional
 from EvidenceAgent.capabilities import Capability, CapabilityRegistry
 from EvidenceAgent.citations import materialize_citations
 from EvidenceAgent.context import DEFAULT_CONTEXT_BUDGETS, prepare_context
+from EvidenceAgent.graph.nodes.grounding import (
+    GROUNDING_DEFAULT_CHECKS,
+    GROUNDING_DEFAULT_REPAIRS,
+    GroundingVerificationError,
+    run_grounding_phase,
+)
 from EvidenceAgent.graph.nodes.reranking import rerank
 from EvidenceAgent.graph.nodes.response_generator import generate_response
 from EvidenceAgent.models import get_default_llm
@@ -99,6 +105,7 @@ def _planning_prompt(
     max_calls: int,
     tool_selection: str,
     planning_context: str = "",
+    answer_context: str = "",
 ) -> str:
     if response_mode == "contractnli_classification":
         guidance = CONTRACTNLI_SEARCH_QUERY_PROMPT.format(
@@ -110,14 +117,22 @@ def _planning_prompt(
         )
     else:
         guidance = SEARCH_QUERY_PROMPT.format(query=query, instructions=instructions)
-    context_section = ""
+    context_sections: list[str] = []
     if planning_context:
-        context_section = (
-            "\n\n### Conversation and research context\n"
+        context_sections.append(
+            "### Conversation and research context\n"
             "Use this only to resolve references and target gaps. It is indicator "
             "context, not retrieval evidence. Do not restate it in your query.\n"
             f"{planning_context}"
         )
+    if answer_context:
+        context_sections.append(
+            "### User and research summary\n"
+            "Indicator context for the final answer: follow any instructions here "
+            "before generic response-format guidance. Not retrieval evidence.\n"
+            f"{answer_context}"
+        )
+    context_section = ("\n\n" + "\n\n".join(context_sections)) if context_sections else ""
     return (
         f"{guidance}{context_section}\n\n"
         "You are a bounded retrieval Agent. Your first response must call one exposed "
@@ -499,6 +514,7 @@ class EvidenceAgent:
                     max_calls=max_calls,
                     tool_selection=tool_selection,
                     planning_context=prepared_context.planning_fragment,
+                    answer_context=prepared_context.answer_fragment,
                 ),
             },
         ]
@@ -683,6 +699,21 @@ class EvidenceAgent:
             index: _citation_id(document)
             for index, document in enumerate(final_documents, 1)
         }
+        # Mandatory semantic grounding self-check before citation rewriting.
+        if config_get_bool("grounding.enabled", True) and answer:
+            answer, grounding_telemetry = run_grounding_phase(
+                draft=answer,
+                query=original_query,
+                response_mode=response_mode,
+                documents=final_documents,
+                model=get_default_llm("grounding_verifier"),
+                max_checks=config_get_int("grounding.max_checks", GROUNDING_DEFAULT_CHECKS),
+                max_repairs=config_get_int("grounding.max_repairs", GROUNDING_DEFAULT_REPAIRS),
+                enabled=True,
+            )
+        else:
+            grounding_telemetry = {"enabled": False, "stop_reason": "skipped"}
+        state["grounding_telemetry"] = grounding_telemetry
         answer = _rewrite_stable_citations(answer, final_documents)
         if not run_config.get("defer_citations", False):
             answer = materialize_citations(answer, final_documents)
@@ -765,6 +796,7 @@ class EvidenceAgent:
                 for document in final_documents
             ],
             "reranker": reranker_telemetry,
+            "grounding": grounding_telemetry,
         }
         return state
 
@@ -819,6 +851,21 @@ class EvidenceAgent:
             for index, document in enumerate(documents, 1)
         }
         state.update(generate_response(state))
+        draft = str(state.get("response", "") or "")
+        grounding_telemetry = {"enabled": False, "stop_reason": "skipped"}
+        if config_get_bool("grounding.enabled", True) and draft:
+            final_draft, grounding_telemetry = run_grounding_phase(
+                draft=draft,
+                query=query,
+                response_mode=response_mode,
+                documents=list(documents),
+                model=get_default_llm("grounding_verifier"),
+                max_checks=config_get_int("grounding.max_checks", GROUNDING_DEFAULT_CHECKS),
+                max_repairs=config_get_int("grounding.max_repairs", GROUNDING_DEFAULT_REPAIRS),
+                enabled=True,
+            )
+            state["response"] = final_draft
+        state["grounding_telemetry"] = grounding_telemetry
         state["response"] = state.get("response", "")
         return state
 
