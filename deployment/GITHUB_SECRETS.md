@@ -1,6 +1,6 @@
 # GitHub Secrets Reference
 
-Required GitHub Secrets for PAKTON CI/CD deployment.
+Required GitHub Secrets for LexTrace CI/CD deployment.
 
 ## How to Add Secrets
 

@@ -1,6 +1,6 @@
 # Experiments and Evaluation
 
-This directory contains the offline evaluation code for the PAKTON framework. It is organized as a single unified quantitative evaluation runner; the legacy qualitative notebooks and result-display frontend have been removed.
+This directory contains the offline evaluation code for the LexTrace framework. It is organized as a single unified quantitative evaluation runner; the legacy qualitative notebooks and result-display frontend have been removed.
 
 ## Directory Structure
 

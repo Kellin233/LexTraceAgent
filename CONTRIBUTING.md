@@ -1,6 +1,6 @@
-# Contributing to PAKTON 🚀
+# Contributing to LexTrace 🚀
 
-Thank you for your interest in contributing to PAKTON! We welcome contributions from the community to help make contractual obligations clearer and more accessible to everyone.
+Thank you for your interest in contributing to LexTrace! We welcome contributions from the community to help make contractual obligations clearer and more accessible to everyone.
 
 ## Table of Contents
 - [Getting Started](#getting-started)
@@ -23,7 +23,7 @@ Before contributing, please:
 
 ## Project Setup
 
-PAKTON is organized into several components, each with its own setup instructions:
+LexTrace is organized into several components, each with its own setup instructions:
 
 ### Core Framework
 - **[PAKTON Framework](./PAKTON%20Framework/README.md)** - Main backend, agents, and API service
@@ -47,11 +47,11 @@ We maintain two main branches:
 1. **Fork the Repository**
    ```bash
    # Fork the repo on GitHub, then clone your fork
-   git clone https://github.com/YOUR-USERNAME/PAKTON.git
-   cd PAKTON
+   git clone https://github.com/YOUR-USERNAME/LexTrace.git
+   cd LexTrace
    
    # Add upstream remote
-   git remote add upstream https://github.com/original-repo/PAKTON.git
+   git remote add upstream https://github.com/original-repo/LexTrace.git
    ```
 
 2. **Create a Feature Branch**
@@ -129,7 +129,7 @@ When creating a pull request, please include:
 ### Example PR Description
 ```markdown
 ## Description
-Adds support for processing multi-language legal documents in the PAKTON framework.
+Adds support for processing multi-language legal documents in the LexTrace framework.
 
 ## Changes
 - Added language detection to document preprocessing
@@ -175,7 +175,7 @@ Related discussion: #67
 
 ## License
 
-By contributing to PAKTON, you agree that your contributions will be licensed under the [Apache License 2.0](./LICENSE).
+By contributing to LexTrace, you agree that your contributions will be licensed under the [Apache License 2.0](./LICENSE).
 
 ### Contributor License Agreement
 
@@ -194,4 +194,4 @@ By submitting a contribution to this project, you:
 
 ---
 
-Thank you for contributing to PAKTON! Together, we're making legal documents more accessible and understandable for everyone. 🎉
+Thank you for contributing to LexTrace! Together, we're making legal documents more accessible and understandable for everyone. 🎉

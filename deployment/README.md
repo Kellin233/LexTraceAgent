@@ -1,6 +1,6 @@
-# PAKTON Deployment
+# LexTrace Deployment
 
-This directory contains the checked-in development deployment configuration and deployment scripts for the current PAKTON runtime. The authoritative runtime wiring is documented in [`Docs/CURRENT_RUNTIME_ARCHITECTURE.md`](../Docs/CURRENT_RUNTIME_ARCHITECTURE.md).
+This directory contains the checked-in development deployment configuration and deployment scripts for the current LexTrace runtime. The authoritative runtime wiring is documented in [`Docs/CURRENT_RUNTIME_ARCHITECTURE.md`](../Docs/CURRENT_RUNTIME_ARCHITECTURE.md).
 
 > **Scope:** `deployment/development/` is the only environment configuration currently present in this repository. `deployment/production/` is reserved for future configuration (TBD); the files here do not prove a production topology or public-domain deployment.
 
@@ -51,7 +51,7 @@ After the stack is healthy:
 - API health: `http://localhost:5001/health`
 - RabbitMQ management: `http://localhost:15672`
 
-Clients call the PAKTON API directly to create sessions, upload documents, poll task status, and stream query steps. No web frontend or LangGraph server is required.
+Clients call the LexTrace API directly to create sessions, upload documents, poll task status, and stream query steps. No web frontend or LangGraph server is required.
 
 ## Request flow
 

@@ -1,4 +1,4 @@
-# PAKTON API Service
+# LexTrace API Service
 
 The API is the production entrypoint for document sessions, document indexing, EvidenceAgent evidence, ResearchAgent research, task status, and conversation state. It is a FastAPI service backed by Celery workers, RabbitMQ, Redis, and PostgreSQL/pgvector/ParadeDB.
 

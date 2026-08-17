@@ -4,7 +4,7 @@
 
 ## Executive summary
 
-PAKTON is a FastAPI/Celery contract-analysis service with three logical components:
+LexTrace is a FastAPI/Celery contract-analysis service with three logical components:
 
 - **Orchestrator** is the query facade and workflow adapter used by the SSE query endpoints. It does not currently run an Orchestrator LLM prompt.
 - **ResearchAgent** is the multi-turn question-planning and report-synthesis component. It calls an EvidenceAgent callback when a multi-turn workflow is enabled.

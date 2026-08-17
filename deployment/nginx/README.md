@@ -1,4 +1,4 @@
-# PAKTON Nginx configuration
+# LexTrace Nginx configuration
 
 This directory contains host-level nginx examples for the `pakton.site` and `dev.pakton.site` domains.
 
@@ -10,14 +10,14 @@ This directory contains host-level nginx examples for the `pakton.site` and `dev
 
 | Public path | Upstream | Purpose |
 |---|---|---|
-| `/api/` | `http://localhost:5001` | PAKTON FastAPI; nginx removes the `/api` prefix and disables buffering for SSE |
+| `/api/` | `http://localhost:5001` | LexTrace FastAPI; nginx removes the `/api` prefix and disables buffering for SSE |
 | `/health` | nginx response | host proxy health response |
 
-These ports match `deployment/development/docker-compose.dev.yml`. The PAKTON API exposes `/sessions`, `/index/document/`, `/task_status/{task_id}`, and `/query/stream_steps/sse`; no LangGraph service is required.
+These ports match `deployment/development/docker-compose.dev.yml`. The LexTrace API exposes `/sessions`, `/index/document/`, `/task_status/{task_id}`, and `/query/stream_steps/sse`; no LangGraph service is required.
 
 ### `pakton.site`
 
-The checked-in site file maps `/api/` to the PAKTON API on `localhost:5001` and `/health` to an nginx response. The production domain is a deployment target that must be verified against a real deployment topology before enabling.
+The checked-in site file maps `/api/` to the LexTrace API on `localhost:5001` and `/health` to an nginx response. The production domain is a deployment target that must be verified against a real deployment topology before enabling.
 
 ## Files
 
@@ -34,4 +34,4 @@ sudo systemctl reload nginx
 sudo certbot certificates
 ```
 
-Use `https://dev.pakton.site/api` (or `https://pakton.site/api`) as the base URL for the PAKTON API when the matching host site is active.
+Use `https://dev.pakton.site/api` (or `https://pakton.site/api`) as the base URL for the LexTrace API when the matching host site is active.

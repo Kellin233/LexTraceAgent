@@ -1,6 +1,6 @@
 # Database Package
 
-This package contains all database-related code for the PAKTON API, including models, repositories, and configuration.
+This package contains all database-related code for the LexTrace API, including models, repositories, and configuration.
 
 ## Structure
 

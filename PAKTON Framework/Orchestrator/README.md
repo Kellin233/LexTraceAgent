@@ -1,6 +1,6 @@
 # Orchestrator
 
-Orchestrator is the query facade and workflow adapter used by PAKTON's SSE query endpoints. In the current runtime it is a plain-Python component; it does not send the dormant Orchestrator prompts to an LLM and it is not a separate container or service.
+Orchestrator is the query facade and workflow adapter used by LexTrace's SSE query endpoints. In the current runtime it is a plain-Python component; it does not send the dormant Orchestrator prompts to an LLM and it is not a separate container or service.
 
 The current runtime implementation is in `src/Orchestrator/agent.py`.
 

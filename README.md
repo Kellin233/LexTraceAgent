@@ -1,6 +1,6 @@
-# PAKTON: Contract Analysis Runtime
+# LexTrace: Contract Analysis Runtime
 
-PAKTON is a modular framework for grounded analysis of long legal agreements. The current repository runtime is a FastAPI/Celery service backed by PostgreSQL/pgvector/ParadeDB retrieval, RabbitMQ, and Redis.
+LexTrace is a modular framework for grounded analysis of long legal agreements. The current repository runtime is a FastAPI/Celery service backed by PostgreSQL/pgvector/ParadeDB retrieval, RabbitMQ, and Redis.
 
 > **Runtime source of truth:** [`Docs/CURRENT_RUNTIME_ARCHITECTURE.md`](Docs/CURRENT_RUNTIME_ARCHITECTURE.md). The paper and poster linked below describe the historical research architecture and should not be read as a description of the current API/worker wiring.
 

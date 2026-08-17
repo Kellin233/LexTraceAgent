@@ -1,4 +1,4 @@
-# PAKTON Nginx, SSL, and DNS setup
+# LexTrace Nginx, SSL, and DNS setup
 
 This guide describes the verified development reverse-proxy boundary. It does not define a production deployment: `deployment/production/` is TBD and no production compose file is checked in.
 
@@ -17,14 +17,14 @@ dev.pakton.site/api/  -> http://localhost:5001  (strip /api before proxying)
 dev.pakton.site/health -> nginx health response
 ```
 
-The `/api/` proxy must disable buffering so that PAKTON SSE routes continue to stream. The API itself uses bare paths such as `/sessions`, `/index/document/`, `/task_status/{task_id}`, and `/query/stream_steps/sse`; the public `/api` prefix is only the nginx boundary.
+The `/api/` proxy must disable buffering so that LexTrace SSE routes continue to stream. The API itself uses bare paths such as `/sessions`, `/index/document/`, `/task_status/{task_id}`, and `/query/stream_steps/sse`; the public `/api` prefix is only the nginx boundary.
 
 ## Prerequisites
 
 - Ubuntu/Debian host with nginx
 - DNS record for the development hostname pointing to the host
 - Ports 80 and 443 open to the host
-- PAKTON development compose stack running and healthy
+- LexTrace development compose stack running and healthy
 - Optional Let’s Encrypt certificate for the hostname
 
 Do not expose PostgreSQL, Redis, RabbitMQ broker, or the Celery worker directly to the public internet.
@@ -65,7 +65,7 @@ curl -i https://dev.pakton.site/health
 curl -i https://dev.pakton.site/api/health
 ```
 
-Clients should call the PAKTON API with a base URL ending in `/api`, e.g. `https://dev.pakton.site/api`.
+Clients should call the LexTrace API with a base URL ending in `/api`, e.g. `https://dev.pakton.site/api`.
 
 ## Production boundary
 

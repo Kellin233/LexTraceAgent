@@ -1,6 +1,6 @@
 # ResearchAgent
 
-ResearchAgent is the multi-turn question-planning and legal-report synthesis component of the current PAKTON runtime. Its implementation is a plain-Python control loop in `src/ResearchAgent/agent.py`; it does not require a LangGraph server.
+ResearchAgent is the multi-turn question-planning and legal-report synthesis component of the current LexTrace runtime. Its implementation is a plain-Python control loop in `src/ResearchAgent/agent.py`; it does not require a LangGraph server.
 
 ## Role
 

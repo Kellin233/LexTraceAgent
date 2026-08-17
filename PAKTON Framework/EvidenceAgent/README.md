@@ -1,6 +1,6 @@
 # EvidenceAgent
 
-EvidenceAgent is the current PAKTON component for session-scoped contract retrieval and context-grounded response generation. Its runtime orchestration is plain Python in `src/EvidenceAgent/agent.py`; the `graph/builder.py` module is only a compatibility facade and is not the production execution path.
+EvidenceAgent is the current LexTrace component for session-scoped contract retrieval and context-grounded response generation. Its runtime orchestration is plain Python in `src/EvidenceAgent/agent.py`; the `graph/builder.py` module is only a compatibility facade and is not the production execution path.
 
 ## Runtime pipeline
 

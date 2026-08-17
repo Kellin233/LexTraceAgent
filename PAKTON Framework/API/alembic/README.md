@@ -1,6 +1,6 @@
 # Alembic Database Migration Guide
 
-This guide explains how to use Alembic for database schema migrations in the PAKTON API.
+This guide explains how to use Alembic for database schema migrations in the LexTrace API.
 
 ## What is Alembic?
 

@@ -1,8 +1,8 @@
-# PAKTON 评测说明
+# LexTrace 评测说明
 
-本文档说明当前重构版 PAKTON 的定量评测入口、数据口径、样本结构、评测变体、统计指标、结果格式和运行方法。
+本文档说明当前重构版 LexTrace 的定量评测入口、数据口径、样本结构、评测变体、统计指标、结果格式和运行方法。
 
-当前统一评测脚本直接调用重构后的 PAKTON HTTP API。它不是旧版 Hugging Face dataset script、多智能体接口或旧版内存检索实现的离线替代品。旧评测代码仍保留为 legacy 参考，不作为当前统一评测入口。
+当前统一评测脚本直接调用重构后的 LexTrace HTTP API。它不是旧版 Hugging Face dataset script、多智能体接口或旧版内存检索实现的离线替代品。旧评测代码仍保留为 legacy 参考，不作为当前统一评测入口。
 
 ## 评测范围
 
@@ -20,7 +20,7 @@
 - LegalBench-RAG 的四个子任务中也包含一个名为 `contractnli` 的检索子集，但它不是 ContractNLI 完整分类评测的同一统计任务。
 - 因此，不能把 ContractNLI 分类结果与 LegalBench-RAG 的 `contractnli` 子集结果直接当成同一个指标比较。
 
-仓库中还保留 PAKTON 原有的定性评测目录，包括 G-EVAL、人工评测和统计一致性分析。这些目录不由当前 `run_eval.py` 统一入口调度，使用方式仍以各自目录中的说明为准。
+本仓库当前只保留上述定量评测统一入口（`run_eval.py`）；原有的 G-EVAL、人工评测和统计一致性等定性评测目录已从仓库移除。
 
 ## 统一评测原则
 
@@ -121,7 +121,7 @@ ContractNLI 是合同自然语言推理任务。每条样本包含一份合同�
 
 ## 数据配置和规模
 
-当前严格对齐原始 PAKTON `contractnli_b` 完整合同任务：
+当前严格对齐原始 LexTrace `contractnli_b` 完整合同任务：
 
 | 配置项 | 当前值 |
 |---|---|
@@ -275,7 +275,7 @@ Direct 流程为：
 
 ## 评测目标
 
-LegalBench-RAG 是检索评测，不以回答文本的语言质量作为主要指标。每条请求带有一个或多个规范原文字符区间，评测器把 PAKTON 返回的 chunks 映射回原文，再计算字符重叠比例。
+LegalBench-RAG 是检索评测，不以回答文本的语言质量作为主要指标。每条请求带有一个或多个规范原文字符区间，评测器把 LexTrace 返回的 chunks 映射回原文，再计算字符重叠比例。
 
 它回答的问题是：
 
@@ -295,7 +295,7 @@ LegalBench-RAG 是检索评测，不以回答文本的语言质量作为主要�
 | `privacy_qa` | 194 | 7 | 194 | 0.25 |
 | 合计 | 6,889 | 714 | 776 | 1.00 |
 
-默认不是运行完整的 6,889 条，而是复现原始 PAKTON 的每子任务最多 194 条规则。四个子任务分别使用稳定随机种子和 shuffle 顺序，不能把 776 条请求先合并后截断。
+默认不是运行完整的 6,889 条，而是复现原始 LexTrace 的每子任务最多 194 条规则。四个子任务分别使用稳定随机种子和 shuffle 顺序，不能把 776 条请求先合并后截断。
 
 评测 Session 中只上传抽样请求实际引用的文档。由于抽样后的文档集合可能少于完整 714 份，结果文件会同时记录完整文档规模和本次实际上传文档数。
 
@@ -323,7 +323,7 @@ LegalBench-RAG 是检索评测，不以回答文本的语言质量作为主要�
 - `span`：原文字符区间 `[start, end)`；
 - `tags`：子任务名称。
 
-PAKTON 返回 chunk 后，评测适配器按以下顺序确定原文位置：
+LexTrace 返回 chunk 后，评测适配器按以下顺序确定原文位置：
 
 ```text
 优先使用服务端 locator.character_start / character_end
@@ -408,7 +408,7 @@ f1_at_k:        1、4、16、32、64
 
 ## ContractNLI G-EVAL Judge
 
-ContractNLI 支持可选的官方 PAKTON 兼容 G-EVAL。Judge 不重新检索，而是读取已有结果中的 hypothesis、上下文和回答。
+ContractNLI 支持可选的官方 LexTrace 兼容 G-EVAL。Judge 不重新检索，而是读取已有结果中的 hypothesis、上下文和回答。
 
 安装评测依赖：
 
@@ -433,7 +433,7 @@ python3 "Experiments and Evaluation/Quantitative/run_judge.py" \
   --input results/pakton_eval/contractnli/hybrid.json
 ```
 
-Judge 使用官方 PAKTON G-EVAL 的 9 个 criteria 原文和 DeepEval `GEval`，评分按每个样本、每个维度保存，再对每个维度求算术平均。当前 Judge 模型为 DeepSeek V4 Pro，因此属于官方设计兼容实现，不能与官方 GPT-4o 的分数直接做严格数值比较。
+Judge 使用官方 LexTrace G-EVAL 的 9 个 criteria 原文和 DeepEval `GEval`，评分按每个样本、每个维度保存，再对每个维度求算术平均。当前 Judge 模型为 DeepSeek V4 Pro，因此属于官方设计兼容实现，不能与官方 GPT-4o 的分数直接做严格数值比较。
 
 ## 模型和服务配置
 
@@ -473,7 +473,7 @@ API Key 只放在被 `.gitignore` 忽略的环境文件中，例如部署环境�
 
 运行真实评测前，需要保证以下服务可用：
 
-- PAKTON API，默认 `http://localhost:5001`；
+- LexTrace API，默认 `http://localhost:5001`；
 - Celery Research worker；
 - Celery Document worker；
 - RabbitMQ；
@@ -793,7 +793,7 @@ PYTHONPATH="PAKTON Framework/EvidenceAgent/src" pytest -q --capture=no \
 curl http://localhost:5001/health
 ```
 
-如果返回连接拒绝，先启动 PAKTON API、两个 Celery worker、RabbitMQ、Redis 和 PostgreSQL，再运行正式评测。
+如果返回连接拒绝，先启动 LexTrace API、两个 Celery worker、RabbitMQ、Redis 和 PostgreSQL，再运行正式评测。
 
 ## 常见错误
 
@@ -839,7 +839,7 @@ Experiments and Evaluation/Quantitative/run_eval.py
 
 | 项目 | legacy 脚本 | 当前统一入口 |
 |---|---|---|
-| 编排 | 旧多智能体/旧接口 | 直接调用重构后的 PAKTON API |
+| 编排 | 旧多智能体/旧接口 | 直接调用重构后的 LexTrace API |
 | ContractNLI 数据 | 可能使用旧 dataset script 或短版数据 | 固定 `contract_nli_long.zip`、`contractnli_b`、`test` |
 | 检索 | 旧实验实现 | `vector`、`bm25`、`hybrid` 正式链路 |
 | 关键词检索 | 旧实现可能为内存索引 | PostgreSQL pg_search BM25 |
@@ -898,6 +898,6 @@ ResearchAgent Loop 使用 `/research/`，请求字段为 `userQuery`、`userCont
 - 当前统一入口只覆盖 ContractNLI 分类和 LegalBench-RAG 检索；
 - LegalBench-RAG 的 `direct` 不适用于当前检索指标；
 - Direct 使用固定前缀截断，超长文档不等同于无限上下文完整基线；
-- 当前评测依赖真实 PAKTON API、Celery、RabbitMQ、Redis、PostgreSQL 和文档解析服务；
+- 当前评测依赖真实 LexTrace API、Celery、RabbitMQ、Redis、PostgreSQL 和文档解析服务；
 - 当前样本和文档为英文法律文本；
 - 结果文件中的数值必须以实际运行结果为准，文档中的 JSON 数值仅为格式示例。
