@@ -1,4 +1,4 @@
-import { ARCHIVIST_API_URL } from '@/constants';
+import { ORCHESTRATOR_API_URL } from '@/constants';
 import { createSupabaseClient } from '@/lib/supabase/client';
 import { 
   Conversation, 
@@ -26,7 +26,7 @@ class ConversationService {
       throw new Error('Authentication required. Please log in again.');
     }
 
-    const response = await fetch(`${ARCHIVIST_API_URL}${endpoint}`, {
+    const response = await fetch(`${ORCHESTRATOR_API_URL}${endpoint}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',

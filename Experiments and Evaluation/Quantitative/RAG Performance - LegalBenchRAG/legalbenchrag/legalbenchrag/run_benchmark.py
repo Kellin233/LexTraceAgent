@@ -1,7 +1,7 @@
 import asyncio
 import json
 import os
-from collections.abc import Coroutine
+from collections.abc import Coroutine, Sequence
 from typing import Any
 
 from pydantic import BaseModel, computed_field, model_validator
@@ -13,8 +13,37 @@ from legalbenchrag.benchmark_types import (
     QAGroundTruth,
     RetrievalMethod,
     RetrievedSnippet,
-    QueryResponse
+    QueryResponse,
+    Snippet,
+    sort_and_merge_spans,
 )
+
+
+def _spans_by_file(snippets: Sequence[Snippet]) -> dict[str, list[tuple[int, int]]]:
+    """Return valid source intervals grouped by document."""
+    grouped: dict[str, list[tuple[int, int]]] = {}
+    for snippet in snippets:
+        start, end = snippet.span
+        if 0 <= start < end:
+            grouped.setdefault(snippet.file_path, []).append((start, end))
+    return {
+        file_path: sort_and_merge_spans(spans)
+        for file_path, spans in grouped.items()
+    }
+
+
+def _intersection_length(
+    left: dict[str, list[tuple[int, int]]],
+    right: dict[str, list[tuple[int, int]]],
+) -> int:
+    """Measure the intersection of two per-document interval unions."""
+    total = 0
+    for file_path in left.keys() & right.keys():
+        for left_start, left_end in left[file_path]:
+            for right_start, right_end in right[file_path]:
+                total += max(0, min(left_end, right_end) - max(left_start, right_start))
+    return total
+
 
 class QAResult(BaseModel):
     qa_gt: QAGroundTruth
@@ -23,17 +52,14 @@ class QAResult(BaseModel):
     @computed_field  # type: ignore[misc]
     @property
     def precision(self) -> float:
-        total_retrieved_len = 0
-        relevant_retrieved_len = 0
-        for snippet in self.retrieved_snippets:
-            total_retrieved_len += snippet.span[1] - snippet.span[0]
-            # It's guaranteed that gt_snippets don't overlap
-            for gt_snippet in self.qa_gt.snippets:
-                if snippet.file_path == gt_snippet.file_path:
-                    common_min = max(snippet.span[0], gt_snippet.span[0])
-                    common_max = min(snippet.span[1], gt_snippet.span[1])
-                    if common_max > common_min:
-                        relevant_retrieved_len += common_max - common_min
+        retrieved = _spans_by_file(self.retrieved_snippets)
+        ground_truth = _spans_by_file(self.qa_gt.snippets)
+        total_retrieved_len = sum(
+            end - start
+            for spans in retrieved.values()
+            for start, end in spans
+        )
+        relevant_retrieved_len = _intersection_length(retrieved, ground_truth)
         if total_retrieved_len == 0:
             return 0
         return relevant_retrieved_len / total_retrieved_len
@@ -41,17 +67,14 @@ class QAResult(BaseModel):
     @computed_field  # type: ignore[misc]
     @property
     def recall(self) -> float:
-        total_relevant_len = 0
-        relevant_retrieved_len = 0
-        for gt_snippet in self.qa_gt.snippets:
-            total_relevant_len += gt_snippet.span[1] - gt_snippet.span[0]
-            # It's guaranteed that gt_snippets don't overlap
-            for snippet in self.retrieved_snippets:
-                if snippet.file_path == gt_snippet.file_path:
-                    common_min = max(snippet.span[0], gt_snippet.span[0])
-                    common_max = min(snippet.span[1], gt_snippet.span[1])
-                    if common_max > common_min:
-                        relevant_retrieved_len += common_max - common_min
+        retrieved = _spans_by_file(self.retrieved_snippets)
+        ground_truth = _spans_by_file(self.qa_gt.snippets)
+        total_relevant_len = sum(
+            end - start
+            for spans in ground_truth.values()
+            for start, end in spans
+        )
+        relevant_retrieved_len = _intersection_length(retrieved, ground_truth)
         if total_relevant_len == 0:
             return 0
         return relevant_retrieved_len / total_relevant_len

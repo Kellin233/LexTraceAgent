@@ -11,5 +11,6 @@ from .conversation import Conversation
 from .session import Session
 from .document import StoredDocument, StoredChunk
 from .job import DocumentProcessingJob, ResearchJob
+from .conversation_state import ConversationState
 
-__all__ = ["User", "Conversation", "Session", "StoredDocument", "StoredChunk", "DocumentProcessingJob", "ResearchJob"]
+__all__ = ["User", "Conversation", "Session", "StoredDocument", "StoredChunk", "DocumentProcessingJob", "ResearchJob", "ConversationState"]

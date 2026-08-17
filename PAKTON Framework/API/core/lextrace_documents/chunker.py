@@ -77,6 +77,8 @@ class DocumentChunker:
             metadata = {
                 "parsing_method": "naive",
                 "chunking_strategy": "naive",
+                "chunk_size": self.chunk_size,
+                "chunk_overlap": self.chunk_overlap,
                 "character_start": start,
                 "character_end": end,
             }
@@ -211,12 +213,13 @@ class DocumentChunker:
     def _recursive_slices(self, text: str) -> list[tuple[int, int]]:
         if not text:
             return []
-        separators = ("\n\n", "\n", "。", "；", "，", " ")
+        separators = ("\n\n", "\n", "。", "；", "，", ".", ";", ",", " ")
         result: list[tuple[int, int]] = []
         start = 0
         while start < len(text):
             maximum = min(len(text), start + self.chunk_size)
             end = maximum
+            unsplittable_token = False
             if maximum < len(text):
                 minimum = min(maximum, start + max(self.chunk_overlap + 1, self.chunk_size // 2))
                 for separator in separators:
@@ -224,13 +227,61 @@ class DocumentChunker:
                     if position >= minimum:
                         end = position + len(separator)
                         break
+                # If no separator was found, do not cut an English token at
+                # ``maximum``.  A single token longer than the configured
+                # chunk size is the explicit fallback and remains bounded.
+                if (
+                    end == maximum
+                    and maximum < len(text)
+                    and self._is_word_char(text[maximum - 1])
+                    and self._is_word_char(text[maximum])
+                ):
+                    token_start = maximum - 1
+                    while (
+                        token_start > start
+                        and self._is_word_char(text[token_start - 1])
+                        and self._is_word_char(text[token_start])
+                    ):
+                        token_start -= 1
+                    token_end = maximum
+                    while (
+                        token_end < len(text)
+                        and self._is_word_char(text[token_end - 1])
+                        and self._is_word_char(text[token_end])
+                    ):
+                        token_end += 1
+                    if token_end - token_start > self.chunk_size:
+                        # An unsplittable token is the explicit bounded
+                        # fallback; allowing overlap to start inside it keeps
+                        # the source fully covered and avoids a dead loop.
+                        unsplittable_token = True
+                    else:
+                        end = token_start if token_start > start else token_end
             if end <= start:
                 end = maximum
             result.append((start, end))
             if end >= len(text):
                 break
-            start = max(start + 1, end - self.chunk_overlap)
+            next_start = max(start + 1, end - self.chunk_overlap)
+            # Keep overlap, but never begin inside an English word. Moving the
+            # boundary forward is safe because the previous chunk already
+            # covers the skipped overlap.
+            if not unsplittable_token:
+                while (
+                    next_start < len(text)
+                    and next_start > 0
+                    and self._is_word_char(text[next_start - 1])
+                    and self._is_word_char(text[next_start])
+                ):
+                    next_start += 1
+                while next_start < len(text) and text[next_start].isspace():
+                    next_start += 1
+            start = next_start
         return result
+
+    @staticmethod
+    def _is_word_char(value: str) -> bool:
+        return value.isalnum() or value in "-_'’"
 
     @staticmethod
     def _node_ranges(nodes: list[DocumentNode]) -> list[tuple[DocumentNode, int, int]]:

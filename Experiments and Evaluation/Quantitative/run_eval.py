@@ -9,6 +9,7 @@ import os
 
 from pakton_eval import PaktonClient
 from pakton_eval.benchmarks.contractnli import load_rows, run as run_contractnli
+from pakton_eval.judge import judge_result
 
 
 SUPPORTED_VARIANTS = {
@@ -45,12 +46,34 @@ def _write_result(result: dict, output_dir: Path, variant: str) -> Path:
     return path
 
 
+def _limit_contractnli_rows(rows: list[dict], limit: int | None) -> list[dict]:
+    """Choose a deterministic, label-balanced ContractNLI smoke subset."""
+    if limit is None or limit >= len(rows):
+        return rows
+    labels = ("entailment", "contradiction", "neutral")
+    base, remainder = divmod(limit, len(labels))
+    quotas = {label: base for label in labels}
+    for label in labels[:remainder]:
+        quotas[label] += 1
+    selected = []
+    for label in labels:
+        selected.extend(
+            [row for row in rows if row.get("label") == label][: quotas[label]]
+        )
+    return sorted(selected, key=lambda row: row.get("index", 0))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run refactored PAKTON evaluations")
     parser.add_argument("--benchmark", choices=sorted(SUPPORTED_VARIANTS), default="contractnli")
     parser.add_argument("--variants", default=None, help="Comma-separated variants")
     parser.add_argument("--mode", choices=["vector", "bm25", "hybrid"], help="Compatibility alias for one variant")
-    parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument(
+        "--top-k",
+        type=int,
+        default=None,
+        help="Final context size; defaults to 64 for ContractNLI and LegalBench-RAG",
+    )
     parser.add_argument("--limit", type=int, help="ContractNLI total request limit")
     parser.add_argument(
         "--limit-per-benchmark",
@@ -61,21 +84,47 @@ def main() -> int:
     parser.add_argument("--direct-max-chars", type=int, default=100000)
     parser.add_argument("--api-url", default=os.getenv("PAKTON_API_URL", "http://localhost:5001"))
     parser.add_argument("--dataset-zip")
+    parser.add_argument("--task-index", help="ContractNLI task_index.json to select and validate exact requests")
     parser.add_argument("--legalbench-root", help="LegalBench-RAG project root (contains data/)")
+    parser.add_argument(
+        "--reuse-session-id",
+        help="LegalBench-RAG: reuse an existing ready Session and skip document upload/indexing",
+    )
     parser.add_argument("--cache-dir", default="data/cache")
     parser.add_argument("--output", default="results/pakton_eval")
     parser.add_argument("--poll-interval", type=float, default=1.0)
     parser.add_argument("--poll-timeout", type=float, default=600.0)
+    parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=2,
+        help="ContractNLI contract-level workers; LegalBench-RAG remains one-shot",
+    )
+    parser.add_argument(
+        "--llm-judge",
+        action="store_true",
+        help="Run official PAKTON-compatible DeepEval GEval for ContractNLI",
+    )
+    parser.add_argument("--judge-model", default="deepseek-v4-pro")
+    parser.add_argument("--judge-temperature", type=float, default=0.0)
     args = parser.parse_args()
+    effective_top_k = args.top_k if args.top_k is not None else 64
     if (
-        args.top_k <= 0
+        effective_top_k <= 0
         or args.direct_max_chars <= 0
         or (args.limit is not None and args.limit <= 0)
         or args.limit_per_benchmark <= 0
+        or args.concurrency <= 0
     ):
         parser.error("top-k, direct-max-chars, limit and limit-per-benchmark must be positive")
     if args.benchmark == "legalbenchrag" and args.limit is not None:
         parser.error("LegalBench-RAG uses --limit-per-benchmark; --limit is only for ContractNLI")
+    if args.benchmark == "legalbenchrag" and args.llm_judge:
+        parser.error("--llm-judge is currently supported for ContractNLI only")
+    if args.benchmark == "legalbenchrag" and effective_top_k < 64:
+        parser.error("LegalBench-RAG --top-k must be at least 64")
+    if args.benchmark == "legalbenchrag" and args.task_index:
+        parser.error("--task-index is only for ContractNLI")
     if args.benchmark == "contractnli" and args.limit_per_benchmark != 194:
         parser.error("ContractNLI uses --limit; --limit-per-benchmark is only for LegalBench-RAG")
     try:
@@ -91,15 +140,19 @@ def main() -> int:
         )
         try:
             if args.benchmark == "contractnli":
-                rows = load_rows(dataset_zip=args.dataset_zip, cache_dir=args.cache_dir)
-                if args.limit is not None:
-                    rows = rows[: args.limit]
+                rows = load_rows(
+                    dataset_zip=args.dataset_zip,
+                    cache_dir=args.cache_dir,
+                    task_index=args.task_index,
+                )
+                rows = _limit_contractnli_rows(rows, args.limit)
                 result = run_contractnli(
                     client,
                     rows,
                     variant=variant,
-                    top_k=args.top_k,
+                    top_k=effective_top_k,
                     direct_max_chars=args.direct_max_chars,
+                    max_workers=args.concurrency,
                 )
             else:
                 from pakton_eval.benchmarks.legalbenchrag import run as run_legalbenchrag
@@ -109,11 +162,19 @@ def main() -> int:
                     variant=variant,
                     root=args.legalbench_root,
                     limit_per_benchmark=args.limit_per_benchmark,
-                    top_k=args.top_k,
+                    top_k=effective_top_k,
+                    session_id=args.reuse_session_id,
                 )
         finally:
             client.close()
         path = _write_result(result, Path(args.output) / args.benchmark, variant)
+        if args.llm_judge:
+            result = judge_result(
+                result,
+                output_path=path,
+                model_id=args.judge_model,
+                temperature=args.judge_temperature,
+            )
         print(json.dumps({"variant": variant, "summary": result["summary"], "output": str(path)}, ensure_ascii=False))
     return 0
 

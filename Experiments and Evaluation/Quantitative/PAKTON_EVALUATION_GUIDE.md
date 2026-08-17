@@ -40,7 +40,7 @@ bm25
 hybrid
 ```
 
-`direct` 只存在于评测脚本中，表示不执行检索、直接使用当前 Session 中的完整解析文档。它不是 `/research/` 的公开检索模式，也不能作为 `search_config.mode` 传给普通 Research API。
+`direct` 只存在于评测脚本中，表示不执行检索、直接使用当前 Session 中的完整解析文档。它不是 `/evidence/` 的公开检索模式，也不能作为 `search_config.mode` 传给普通 Research API。
 
 底层 API 的请求形态如下。评测脚本会自动完成 Session 创建、上传、任务轮询和结果解析，通常不需要手工调用这些接口。
 
@@ -53,7 +53,7 @@ hybrid
   "instructions": "",
   "search_config": {
     "mode": "hybrid",
-    "top_k": 5,
+    "top_k": 10,
     "return_chunks": true
   }
 }
@@ -71,7 +71,7 @@ Direct 全文任务：
 }
 ```
 
-两类任务都返回异步 `task_id` 和 `job_id`，使用 `/task_status/{task_id}` 轮询。普通 `/research/` 的 `mode` 只能是 `vector`、`bm25`、`hybrid`；Direct 使用独立的 `/research/direct/`。
+两类任务都返回异步 `task_id` 和 `job_id`，使用 `/task_status/{task_id}` 轮询。普通 `/evidence/` 的 `mode` 只能是 `vector`、`bm25`、`hybrid`；Direct 使用独立的 `/evidence/direct/`。
 
 评测公平性要求：
 
@@ -85,7 +85,8 @@ Direct 全文任务：
 ### Tool Calling 状态
 
 检索变体的查询改写会向模型暴露当前模式对应的唯一工具，并使用
-`tool_choice="auto"`。`auto` 允许模型不调用工具，因此它不保证每次请求都产生
+`tool_choice="auto"`。一次模型响应最多返回 3 个工具调用，服务端最多并发执行 3 个
+检索查询，并使用多查询 RRF 合并去重。`auto` 允许模型不调用工具，因此它不保证每次请求都产生
 Tool Calling。服务端会严格校验工具名和参数；没有返回合法工具调用时使用原始查询
 继续检索，并将状态写入任务结果：
 
@@ -94,7 +95,8 @@ Tool Calling。服务端会严格校验工具名和参数；没有返回合法�
   "tool_calling": {
     "enabled": true,
     "used": false,
-    "fallback_reason": "exactly one retrieval tool call is required"
+    "fallback_reason": "between 1 and 3 retrieval tool calls are required",
+    "call_count": 0
   }
 }
 ```
@@ -177,7 +179,9 @@ ContractNLI 的一条任务不是“对整份合同只回答一次”，而是�
 | `direct` | 123 | 2,091 | 0 |
 | 合计 | 492 | 8,364 | 6,273 |
 
-`--limit` 只限制 ContractNLI 的总请求数，适合 smoke test。正式评测不传 `--limit`。
+`--limit` 只限制 ContractNLI 的总请求数，适合 smoke test。有限样本采用固定的
+三类分层抽样，并按原始 `index` 恢复顺序；例如 `--limit 15` 固定为三类各 5 条。
+正式评测不传 `--limit`，因此严格使用完整的 2,091 条请求。
 
 ## 分类样本结构
 
@@ -342,10 +346,19 @@ hybrid
 
 ## Cutoff 和请求数
 
-默认 `top_k=64` 时，每个查询会生成：
+默认 `top_k=64` 时，每个查询使用 `context_top_k=64`。Vector 和 BM25
+分别取 100 个源候选；Hybrid 对两路候选做等权 RRF，并保留 64 个结果供
+Reranker 排序，最终上下文最多 64 个 chunk。
+
+LegalBench-RAG 会按第一个分号把原始请求拆为文档说明和实际问题，并只在
+该评测适配器中追加官方强制文档搜索指令、启用
+`legalbenchragr_official` 查询提示词。普通生产请求和 ContractNLI 不使用
+该提示词。
+
+最终生成：
 
 ```text
-top_1、top_2、top_4、top_8、top_16、top_32、top_64
+    top_1、top_4、top_16、top_32、top_64
 ```
 
 这些是同一次检索结果在不同 cutoff 下的统计，不是 7 次 API 请求。一次查询只调用一次 Research API。
@@ -385,6 +398,43 @@ F1        = 2 × Recall × Precision / (Recall + Precision)
 - `maud` 子集 Recall、Precision、F1；
 - `privacy_qa` 子集 Recall、Precision、F1。
 
+结果同时提供明确的汇总字段：
+
+```text
+precision_at_k: 1、4、16、32、64
+recall_at_k:    1、4、16、32、64
+f1_at_k:        1、4、16、32、64
+```
+
+## ContractNLI G-EVAL Judge
+
+ContractNLI 支持可选的官方 PAKTON 兼容 G-EVAL。Judge 不重新检索，而是读取已有结果中的 hypothesis、上下文和回答。
+
+安装评测依赖：
+
+```bash
+python3 -m pip install -r "Experiments and Evaluation/Quantitative/requirements-judge.txt"
+```
+
+在线完成分类评测后执行 Judge：
+
+```bash
+python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
+  --benchmark contractnli \
+  --variants hybrid \
+  --limit 150 \
+  --llm-judge
+```
+
+也可以对已有结果离线执行：
+
+```bash
+python3 "Experiments and Evaluation/Quantitative/run_judge.py" \
+  --input results/pakton_eval/contractnli/hybrid.json
+```
+
+Judge 使用官方 PAKTON G-EVAL 的 9 个 criteria 原文和 DeepEval `GEval`，评分按每个样本、每个维度保存，再对每个维度求算术平均。当前 Judge 模型为 DeepSeek V4 Pro，因此属于官方设计兼容实现，不能与官方 GPT-4o 的分数直接做严格数值比较。
+
 ## 模型和服务配置
 
 当前评测约定：
@@ -392,9 +442,11 @@ F1        = 2 × Recall × Precision / (Recall + Precision)
 | 角色 | 模型 |
 |---|---|
 | 查询改写 | `deepseek-v4-flash` |
-| 回答生成 | `deepseek-v4-pro` |
+| EvidenceAgent 回答生成 | `deepseek-v4-pro` |
+| ResearchAgent 问题/报告生成 | `deepseek-v4-flash` |
+| ResearchAgent 结论生成 | `deepseek-v4-pro` |
 
-对应配置位于 Researcher 配置文件的：
+对应配置位于 EvidenceAgent 配置文件的：
 
 ```yaml
 models.query_extractor
@@ -417,7 +469,7 @@ models:
     api_key_env: DEEPSEEK_API_KEY
 ```
 
-API Key 只放在被 `.gitignore` 忽略的环境文件中，例如部署环境的 `researcher.env`。不要把真实密钥写入本文档、YAML、评测结果或 Git 提交。
+API Key 只放在被 `.gitignore` 忽略的环境文件中，例如部署环境的 `evidence_agent.env`。不要把真实密钥写入本文档、YAML、评测结果或 Git 提交。
 
 运行真实评测前，需要保证以下服务可用：
 
@@ -502,14 +554,14 @@ python3 "Experiments and Evaluation/Quantitative/run_eval.py" --help
 
 ## ContractNLI smoke test
 
-下面命令对每个变体运行 5 条请求：
+下面命令对每个变体运行 15 条请求，三类标签各 5 条：
 
 ```bash
 python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
   --benchmark contractnli \
   --variants vector,bm25,hybrid,direct \
-  --limit 5 \
-  --top-k 5 \
+  --limit 15 \
+  --top-k 64 \
   --poll-timeout 600
 ```
 
@@ -528,7 +580,7 @@ results/pakton_eval/contractnli/direct.json
 python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
   --benchmark contractnli \
   --variants vector,bm25,hybrid,direct \
-  --top-k 5 \
+  --top-k 64 \
   --direct-max-chars 100000 \
   --poll-timeout 600
 ```
@@ -541,7 +593,7 @@ python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
 python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
   --benchmark contractnli \
   --variants hybrid \
-  --top-k 5
+  --top-k 64
 ```
 
 也保留了旧调用风格的兼容参数：
@@ -550,7 +602,7 @@ python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
 python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
   --benchmark contractnli \
   --mode bm25 \
-  --top-k 5
+  --top-k 64
 ```
 
 `--mode` 和 `--variants` 不要同时指定。
@@ -622,7 +674,7 @@ python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
   "retrieval": {
     "variant": "hybrid",
     "mode": "hybrid",
-    "top_k": 5
+    "top_k": 10
   },
   "summary": {
     "tasks": 2091,
@@ -701,8 +753,8 @@ python3 "Experiments and Evaluation/Quantitative/run_eval.py" \
 - Recall 高说明标注证据找回较充分；
 - Precision 高说明返回内容更集中；
 - F1 同时反映覆盖率和噪声；
-- 先看 `top_1`、`top_4`、`top_16`、`top_64` 的趋势，再看四个子任务是否存在明显差异；
-- 不要把不同 cutoff 的记录相加，也不要把七个 cutoff 当成七倍请求量。
+- 先看 `top_1`、`top_4`、`top_16`、`top_32`、`top_64` 的趋势，再看四个子任务是否存在明显差异；
+- 不要把不同 cutoff 的记录相加，也不要把五个 cutoff 当成五倍请求量。
 
 ## 常用检查
 
@@ -727,12 +779,12 @@ PYTHONPATH="Experiments and Evaluation/Quantitative" \
 python3 "Experiments and Evaluation/Quantitative/run_eval.py" --help
 ```
 
-## 检查 Researcher 纯 Python 回归
+## 检查 EvidenceAgent 纯 Python 回归
 
 ```bash
-PYTHONPATH="PAKTON Framework/Researcher/src" pytest -q --capture=no \
-  "PAKTON Framework/Researcher/tests/test_pure_python.py" \
-  "PAKTON Framework/Researcher/tests/test_retrieval_contract.py"
+PYTHONPATH="PAKTON Framework/EvidenceAgent/src" pytest -q --capture=no \
+  "PAKTON Framework/EvidenceAgent/tests/test_pure_python.py" \
+  "PAKTON Framework/EvidenceAgent/tests/test_retrieval_contract.py"
 ```
 
 ## 检查 API 健康状态
@@ -761,7 +813,7 @@ curl http://localhost:5001/health
 
 ## 将 `direct` 传给 Research API
 
-`direct` 只用于评测脚本。普通 `/research/` 只接受 `vector`、`bm25`、`hybrid`。Direct 评测通过独立的 `/research/direct/` 接口执行。
+`direct` 只用于评测脚本。普通 `/evidence/` 只接受 `vector`、`bm25`、`hybrid`。Direct 评测通过独立的 `/evidence/direct/` 接口执行。
 
 ## 任务成功但预测为空
 
@@ -806,6 +858,48 @@ Experiments and Evaluation/Quantitative/run_eval.py
 | 结果目录 | 旧脚本自己的结果结构 | 每个 benchmark/variant 独立 JSON |
 
 因此，论文历史结果和当前重构结果可以并列参考，但必须同时记录脚本版本、数据文件、模型配置和变体，不能只比较一个总分数字。
+
+## 可选 ResearchAgent Loop 评测（独立工作流）
+
+当前统一入口的 ContractNLI 和 LegalBench-RAG **保持 canonical one-shot 语义不变**。它们继续分别调用一次 `/evidence/`（或 ContractNLI 的 `direct` 调用 `/evidence/direct/`）并保留现有 `response`、`chunks`、请求数和指标口径：
+
+- ContractNLI 每个 hypothesis 仍是一个 one-shot 分类请求；Loop turn 不会增加 ContractNLI 分母，也不会产生额外标签 cutoff。
+- LegalBench-RAG 每个 query 仍只有一次检索请求；`top_1` 到 `top_64` 仍是同一份 ranked chunks 的统计 cutoff，不是 Loop turn，也不会因 Loop 追加新的 cutoff 记录。
+- 现有评测 runner 默认不会调用 ResearchAgent；不需要任何新 API 字段即可运行已有评测。
+
+如果服务端提供了独立的 ResearchAgent Loop 合同，可以通过评测 client 的 `PaktonClient.research_agent(...)` 显式运行一次独立工作流。该方法走 `/research/`，返回 `TaskResult`，并将 Loop 专用数据放在独立字段：
+
+```python
+from pakton_eval import PaktonClient
+
+client = PaktonClient("http://localhost:5001")
+try:
+    result = client.research_agent(
+        "Analyze the termination obligations.",
+        user_context="A contract corpus has already been indexed.",
+        user_instructions="Keep the analysis evidence-grounded.",
+        session_id="session-id",       # required by a retrieval-aware Loop API
+        max_num_turns=3,
+        search_config={"mode": "hybrid", "top_k": 10},
+    )
+finally:
+    client.close()
+```
+
+`result.response` 和 `result.chunks` 表示服务端最终结果，保持与 API 最终响应的语义；它们不会把每轮 chunks 自动拼接进去。Loop 诊断信息分别位于：
+
+- `result.workflow`：通常为 `research_loop`；无 Loop trace 时为 `research_agent`；
+- `result.report`、`result.conclusion`：服务端提供时的报告和结论；
+- `result.loop`：最大轮数、实际轮数、停止原因等 Loop metadata；
+- `result.turns`：每轮 query/response/evidence/tool metadata 的原始 trace；
+- `result.loop_supported`：服务端是否实际返回了 Loop trace；
+- `result.thread_id`：服务端返回的线程标识（若有）。
+
+`PaktonClient.research(...)` 不会改变：它始终产生 `workflow="one_shot"` 的 `TaskResult`，并且不会填充 Loop 字段。Loop 的每轮检索结果只能作为独立 trajectory/turn 指标分析；不能直接合并为 LegalBench canonical top-k，也不能把每轮当作额外 LegalBench query 或 cutoff。当前仓库不提供把 Loop 结果混入 `run_eval.py` 的开关。
+
+### API 合同和结果语义
+
+ResearchAgent Loop 使用 `/research/`，请求字段为 `userQuery`、`userContext`、`userInstructions`，并可附带 `session_id`、`max_num_turns`、`search_config` 和 `agent_config`。只有服务端实际返回 `loop` 或 `turns` 时，结果才标记为 Loop trace；不会把单次调用伪装成多轮结果。
 
 ## 当前限制
 

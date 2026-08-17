@@ -1,0 +1,3 @@
+include src/ResearchAgent/.env
+include src/ResearchAgent/config.yaml
+recursive-include src/ResearchAgent *.yaml *.env .env

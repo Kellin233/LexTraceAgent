@@ -1,8 +1,8 @@
 """
 Description: 
     Test client for validating API endpoints and task processing functionality.
-    Provides functions for testing interrogation, research, and document indexing
-    endpoints with task polling and status monitoring capabilities.
+    Provides functions for testing EvidenceAgent, ResearchAgent, Orchestrator,
+    and document-indexing endpoints with task polling and status monitoring.
     
 Author: Raptopoulos Petros [petrosrapto@gmail.com]
 Date  : 2025/03/10
@@ -84,16 +84,21 @@ The answer can be one of the following:
     - The hypothesis is unrelated to the contract, or there is insufficient information to conclude its truth or falsehood.
 """
 
-def interrogation():
+def research_agent(session_id: str):
     """
-    Call the /interrogation/ endpoint
+    Call the /research/ endpoint
     
     Returns:
         - task_id (str): The ID of the Celery task.
     """
-    print("################# Request to /interrogation/ endpoint ####################")
-    url = f"{BASE_URL}/interrogation/"
-    payload = {"userQuery": userQuery, "userContext": userContext, "userInstructions": userInstructions}
+    print("################# Request to /research/ endpoint ####################")
+    url = f"{BASE_URL}/research/"
+    payload = {
+        "userQuery": userQuery,
+        "userContext": userContext,
+        "userInstructions": userInstructions,
+        "session_id": session_id,
+    }
     response = requests.post(url, json=payload)
     print(f"Endpoint's Response: {response.json()}")
     return response.json().get("data", {}).get("task_id")
@@ -143,15 +148,15 @@ def index_document(file_path: str):
     print(f"Endpoint's Response: {response.json()}")
     return response.json().get("data", {}).get("task_id")
 
-def research():
+def evidence(session_id: str):
     """
-    Call the /research/ endpoint
+    Call the /evidence/ endpoint
     
     Returns:
         - task_id (str): The ID of the Celery task.
     """
-    print("################# Request to /research/ endpoint ####################")
-    url = f"{BASE_URL}/research/"
+    print("################# Request to /evidence/ endpoint ####################")
+    url = f"{BASE_URL}/evidence/"
     
     # Example hypothesis similar to what was used in the testing notebook
     hypothesis = "Receiving Party shall destroy or return some Confidential Information upon the termination of Agreement."
@@ -169,6 +174,7 @@ def research():
     
     payload = {
         "query": query,
+        "session_id": session_id,
         "instructions": "Search stored documents in the document database in order to answer the query",
         "agent_config": agent_config,
         "search_config": search_config
@@ -240,9 +246,9 @@ def check_root() -> bool:
 
 if __name__ == "__main__":
     # poll_task_status(index_document("example_0.docx"))
-    # poll_task_status(interrogation()) 
+    # poll_task_status(research_agent("session-..."))
 
-    # Test the research endpoint
+    # Test the EvidenceAgent endpoint
     # First, index a document
     # file_path = "EU_AI_ACT.pdf"
     # task_id = index_document(file_path)
@@ -252,6 +258,6 @@ if __name__ == "__main__":
     # if task_status != "SUCCESS" or task_response.get("status") != "SUCCESS":  
     #     raise Exception(f"Not successful task status: {task_status}")
     
-    # Then, run a research query
-    # print("Research Result:", poll_task_status(research()))
-    poll_task_status(process_query("Ok, what can you do for me? Give me an overview.", "12")) 
+    # Then, run an EvidenceAgent query
+    # print("Evidence Result:", poll_task_status(evidence("session-...")))
+    poll_task_status(process_query("Ok, what can you do for me? Give me an overview.", "12"))

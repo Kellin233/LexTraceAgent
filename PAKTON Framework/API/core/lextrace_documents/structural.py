@@ -148,6 +148,9 @@ class StructuralBuildResult:
     trigger_metrics_after: dict[str, int | float | bool] | None = None
 
 
+# STATUS: DORMANT_NOT_WIRED
+# Optional LLM structural-review branch; the canonical ingest path currently uses
+# Docling V2 and does not instantiate or inject OpenAIStructuralModel.
 class OpenAIStructuralModel:
     """只对原子块窗口做结构标注，不要求模型复制任何正文。"""
 
@@ -387,6 +390,8 @@ def _compact_quality_metrics(metrics: dict[str, int | float | bool]) -> str:
     return ", ".join(f"{key}={metrics[key]}" for key in keys if key in metrics) or "-"
 
 
+# STATUS: DORMANT_NOT_WIRED
+# Helper for the optional LLM structural-review branch above.
 def _repair_structure_prompt(expected: list[str], rows: str, error: str) -> str:
     return (
         f"Repair the invalid structure response ({error}). Return JSON only. "

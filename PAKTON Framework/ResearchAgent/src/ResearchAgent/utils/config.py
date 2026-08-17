@@ -1,0 +1,82 @@
+"""
+Description:
+Configuration management singleton that loads and provides access to YAML configuration settings with support for nested key access using dot notation.
+
+Author: Raptopoulos Petros [petrosrapto@gmail.com]
+Date : 2025/03/10
+"""
+import yaml
+import os
+from pathlib import Path
+try:
+    import pkg_resources  # Import to locate installed package data
+except ModuleNotFoundError:
+    pkg_resources = None
+
+class Config:
+    _instance = None  # Singleton instance
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._load_config()
+        return cls._instance
+
+    def _load_config(self):
+        """Load configuration from config.yaml, handling different execution environments."""
+        # Define config file paths in order of precedence
+        config_paths = [
+            Path.cwd() / "config.research_agent.yaml",           # CWD alternative naming
+            Path(__file__).parent.parent / "config.yaml",      # ResearchAgent/src/ResearchAgent/config.yaml
+            Path("/app/ResearchAgent/src/ResearchAgent/config.yaml"),  # Docker mount location
+            Path("/app/API/config.research_agent.yaml"),         # API directory with specific name
+        ]
+        
+        # Try pkg_resources first (for installed packages)
+        try:
+            if pkg_resources is None:
+                raise FileNotFoundError
+            pkg_config_path = pkg_resources.resource_filename("ResearchAgent", "config.yaml")
+            if os.path.exists(pkg_config_path):
+                config_paths.insert(0, Path(pkg_config_path))
+        except Exception:
+            pass
+        
+        # Try each path until we find one that exists
+        config_path = None
+        for path in config_paths:
+            if path.exists():
+                config_path = path
+                break
+        
+        if config_path is None:
+            print("[ERROR] config.yaml not found in any of the following locations:")
+            for path in config_paths:
+                print(f"  - {path}")
+            print("Please ensure config.yaml exists in one of these locations.")
+            self.config = {}
+            return
+        
+        try:
+            with open(config_path, "r") as file:
+                self.config = yaml.safe_load(file)
+            print(f"[INFO] Successfully loaded config from {config_path}")
+        except Exception as e:
+            print(f"[ERROR] Failed to load config from {config_path}: {e}")
+            self.config = {}
+
+    def get(self, key, default=None):
+        """Retrieve nested configuration values using dot notation."""
+        keys = key.split(".")
+        current = self.config
+
+        for k in keys:
+            if not isinstance(current, dict):
+                return default
+            current = current.get(k, {})
+
+        return current if current else default
+
+# Global instance
+config = Config()
+print("[DEBUG] Full config:", config.config)

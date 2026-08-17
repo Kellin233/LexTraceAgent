@@ -1,6 +1,6 @@
 import { useGraphContext } from "@/contexts/GraphContext";
 import { useToast } from "@/hooks/use-toast";
-import { ARCHIVIST_API_URL } from "@/constants";
+import { ORCHESTRATOR_API_URL } from "@/constants";
 import { ProgrammingLanguageOptions } from "@opencanvas/shared/types";
 import { ThreadPrimitive, useComposerRuntime } from "@assistant-ui/react";
 import { Thread as ThreadType } from "@langchain/langgraph-sdk";
@@ -148,7 +148,7 @@ export const Thread: FC<ThreadProps> = (props: ThreadProps) => {
     
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       try {
-        const response = await fetch(`${ARCHIVIST_API_URL}/task_status/${taskId}`, {
+        const response = await fetch(`${ORCHESTRATOR_API_URL}/task_status/${taskId}`, {
           headers: {
             'Authorization': `Bearer ${session.access_token}`
           }
@@ -221,7 +221,7 @@ export const Thread: FC<ThreadProps> = (props: ThreadProps) => {
 
       let activeSessionId = sessionId;
       if (!activeSessionId) {
-        const sessionResponse = await fetch(`${ARCHIVIST_API_URL}/sessions`, {
+        const sessionResponse = await fetch(`${ORCHESTRATOR_API_URL}/sessions`, {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${session.access_token}` },
         });
@@ -235,7 +235,7 @@ export const Thread: FC<ThreadProps> = (props: ThreadProps) => {
       formData.append('metadata', JSON.stringify(metadata));
 
       // Call index endpoint
-      const response = await fetch(`${ARCHIVIST_API_URL}/index/document/`, {
+      const response = await fetch(`${ORCHESTRATOR_API_URL}/index/document/`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${session.access_token}`

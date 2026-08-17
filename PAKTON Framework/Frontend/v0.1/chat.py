@@ -59,6 +59,7 @@ def index_document(file_path: str):
     session_response = requests.post(f"{BASE_URL}/sessions")
     session_response.raise_for_status()
     session_id = session_response.json()["data"]["session_id"]
+    st.session_state.session_id = session_id
     metadata = {"title": "Test Document", "author": "Test Author", "session_id": session_id}
 
     with open(file_path, "rb") as f:
@@ -88,12 +89,13 @@ def poll_task_status(task_id, initial_interval=2, max_retries=20, backoff_factor
 
     return {"error": "Task polling timed out"}
 
-def interrogation(userQuery, userContext="", userInstructions=""):
-    url = f"{BASE_URL}/interrogation/"
+def research(userQuery, userContext="", userInstructions=""):
+    url = f"{BASE_URL}/research/"
     payload = {
         "userQuery": userQuery,
         "userContext": userContext,
-        "userInstructions": userInstructions
+        "userInstructions": userInstructions,
+        "session_id": st.session_state.get("session_id"),
     }
     try:
         response = requests.post(url, json=payload)
@@ -142,9 +144,9 @@ with st.sidebar:
     PAKTON is a multi-agent framework for contract document analysis.
     
     ### The Agents
-    - **Archivist**: Indexes and stores documents.
-    - **Legal Researcher**: Answers questions based on documents.
-    - **Legal Interrogator**: Breaks down user queries and interacts with the Researcher.
+    - **Orchestrator**: Indexes and stores documents.
+    - **Legal EvidenceAgent**: Answers questions based on documents.
+    - **Legal ResearchAgent**: Breaks down user queries and interacts with the EvidenceAgent.
 
     ### Features
     - Document analysis and indexing
@@ -188,7 +190,7 @@ else:
 if st.session_state.welcomed:
     with st.chat_message("assistant", avatar="🧑‍💼"):
         st.markdown("""
-        👋 Hello I am the Legal Interrogator.
+        👋 Hello I am the Legal ResearchAgent.
 
         I can answer any questions you have regarding the document of the EU AI act. <span class="tooltip">ℹ️
             <span class="tooltiptext">
@@ -200,7 +202,7 @@ if st.session_state.welcomed:
             </span>
         </span>
         """, unsafe_allow_html=True)
-        st.session_state.messages.append({"role": "assistant", "content": "👋 Hello I am the Legal Interrogator.\n\nI can answer any questions you have regarding the document of the EU AI act."})
+        st.session_state.messages.append({"role": "assistant", "content": "👋 Hello I am the Legal ResearchAgent.\n\nI can answer any questions you have regarding the document of the EU AI act."})
         st.session_state.welcomed = False
 
 # Chat UI
@@ -239,7 +241,7 @@ if st.session_state.document_indexed and not st.session_state.user_submitted_que
             with loading_placeholder:
                 with st.spinner("Analyzing your question..."):
                     try:
-                        task_id = interrogation(userQuery=user_input)
+                        task_id = research(userQuery=user_input)
                         if task_id:
                             time.sleep(0.5)
                             with st.spinner("Analyzing the document..."):

@@ -78,7 +78,7 @@ async def create_title(
     if len(text) > 30000:
         text = text[:10000] + text[-10000:]
     response = await ai_call(
-        model=AIModel(company="openai", model="gpt-4o-mini"),
+        model=AIModel(company="openai", model="deepseek-v4-flash"),
         messages=[
             AIMessage(
                 role="system",

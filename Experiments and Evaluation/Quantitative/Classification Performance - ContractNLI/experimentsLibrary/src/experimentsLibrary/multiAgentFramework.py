@@ -71,15 +71,15 @@ def poll_task_status(task_id, initial_interval=20, max_retries=50, backoff_facto
     print(f"Task {task_id} polling exceeded max retries.")
     return {"error": "Task polling timed out"}
 
-def interrogation(userQuery, userContext, userInstructions):
+def research_agent(userQuery, userContext, userInstructions):
     """
-    Call the /interrogation/ endpoint
+    Call the /research/ endpoint
     
     Returns:
         - task_id (str): The ID of the Celery task.
     """
-    print("################# Request to /interrogation/ endpoint ####################")
-    url = f"{BASE_URL}/interrogation/"
+    print("################# Request to /research/ endpoint ####################")
+    url = f"{BASE_URL}/research/"
     payload = {"userQuery": userQuery, "userContext": userContext, "userInstructions": userInstructions}
     response = requests.post(url, json=payload)
     print(f"Endpoint's Response: {response.json()}")
@@ -130,8 +130,8 @@ def multiAgentApiCall(model, system_prompt, user_prompt, response_checker=None):
         userQuery = system_prompt.get("userQuery", "No user query found")
         userContext = system_prompt.get("userContext", "No user context found")
         userInstructions = system_prompt.get("userInstructions", "No user instructions found")
-        task_id = interrogation(userQuery=userQuery, userContext=userContext, userInstructions=userInstructions)
-        logging.info("Request for interrogation sent to Multi Agent Framework successfully.")
+        task_id = research_agent(userQuery=userQuery, userContext=userContext, userInstructions=userInstructions)
+        logging.info("Request for ResearchAgent sent to Multi Agent Framework successfully.")
         response = poll_task_status(task_id)
         task_status = response.get("data", {}).get("task_status")
         task_response = response.get("data", {}).get("task_response")

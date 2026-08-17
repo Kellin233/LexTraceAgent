@@ -240,7 +240,7 @@ export function ThreadProvider({ children }: { children: ReactNode }) {
 
   const getThread = async (id: string): Promise<Thread | undefined> => {
     // Disabled: No longer using LangGraph API
-    // Just return undefined since threads are managed locally via Archivist
+    // Just return undefined since threads are managed locally via Orchestrator
     return undefined;
     
     // try {

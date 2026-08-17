@@ -1,6 +1,6 @@
 import { StreamConfig } from "./streamWorker.types";
 
-const ARCHIVIST_API_URL = process.env.NEXT_PUBLIC_ARCHIVIST_API_URL ?? "http://localhost:5001";
+const ORCHESTRATOR_API_URL = process.env.NEXT_PUBLIC_ORCHESTRATOR_API_URL ?? "http://localhost:5001";
 const QUERY_SSE_ENDPOINT = "/query/stream_steps/sse";
 
 // Since workers can't directly access the client SDK, you'll need to recreate/import necessary parts
@@ -18,7 +18,7 @@ ctx.addEventListener("message", async (event: MessageEvent<StreamConfig>) => {
       ? lastMessage 
       : lastMessage?.content || '';
 
-    // Prepare request body for Archivist API
+    // Prepare request body for Orchestrator API
     const requestBody: any = {
       query: query,
       session_id: sessionId,
@@ -29,7 +29,7 @@ ctx.addEventListener("message", async (event: MessageEvent<StreamConfig>) => {
       requestBody.thread_id = threadId;
     }
 
-    // Call Archivist SSE endpoint with streaming steps
+    // Call Orchestrator SSE endpoint with streaming steps
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'Accept': 'text/event-stream',
@@ -39,7 +39,7 @@ ctx.addEventListener("message", async (event: MessageEvent<StreamConfig>) => {
       headers['Authorization'] = `Bearer ${accessToken}`;
     }
 
-    const response = await fetch(`${ARCHIVIST_API_URL}${QUERY_SSE_ENDPOINT}`, {
+    const response = await fetch(`${ORCHESTRATOR_API_URL}${QUERY_SSE_ENDPOINT}`, {
       method: 'POST',
       headers,
       body: JSON.stringify(requestBody)
@@ -68,15 +68,15 @@ ctx.addEventListener("message", async (event: MessageEvent<StreamConfig>) => {
           try {
             const data = JSON.parse(line.slice(6));
             
-            // Transform Archivist stream_steps SSE format to internal format
-            // Archivist sends: 
+            // Transform Orchestrator stream_steps SSE format to internal format
+            // Orchestrator sends:
             // - { type: 'step', thread_id, step: { content, message_type, tool_calls, artifact } }
             // - { type: 'complete' }
             // - { type: 'error', error }
             ctx.postMessage({
               type: "chunk",
               data: JSON.stringify({
-                event: "archivist_stream_steps",
+                event: "orchestrator_stream_steps",
                 data: data
               }),
             });

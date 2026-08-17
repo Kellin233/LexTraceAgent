@@ -78,10 +78,10 @@ services:
       - ~/.cache/huggingface:/root/.cache/huggingface
       - documents_data:/data/documents
 
-  # PostgreSQL service for persistence of the conversations of the Archivist
+  # PostgreSQL service for PAKTON sessions, documents, chunks, jobs, and loop state
   postgres:
     image: paradedb/paradedb:0.25.2-pg16
-    container_name: archivist_postgres
+    container_name: orchestrator_postgres
     env_file:
       - .env
     ports:

@@ -195,7 +195,7 @@ models = [
         "id": "LightRAG",
         "API": "LIGHT_RAG"
     },
-    {"name": "DeepSeek-V4-Pro", "id": "deepseek-v4-pro", "args": {"temperature": 0.0}, "API": "OPENAI"},
+    {"name": "DeepSeek-V4-Flash", "id": "deepseek-v4-flash", "args": {"temperature": 0.0}, "API": "OPENAI"},
     {"name": "DeepSeek-R1", "id": "deepseek-reasoner", "args": {"temperature": 1.3}, "API": "OPENAI"},
     {
         "name": "Claude 3.7 Sonnet",

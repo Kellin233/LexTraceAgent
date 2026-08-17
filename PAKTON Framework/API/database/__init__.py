@@ -10,9 +10,9 @@ Date  : 2025/11/23
 from .config import Base, engine, SessionLocal, get_db, get_db_session, init_db
 from .models import (
     User, Conversation, Session, StoredDocument, StoredChunk,
-    DocumentProcessingJob, ResearchJob,
+    DocumentProcessingJob, ResearchJob, ConversationState,
 )
-from .repositories import UserRepository, ConversationRepository
+from .repositories import UserRepository, ConversationRepository, ConversationStateRepository, to_json_safe_state
 
 __all__ = [
     # Configuration
@@ -30,7 +30,10 @@ __all__ = [
     "StoredChunk",
     "DocumentProcessingJob",
     "ResearchJob",
+    "ConversationState",
     # Repositories
     "UserRepository",
     "ConversationRepository",
+    "ConversationStateRepository",
+    "to_json_safe_state",
 ]

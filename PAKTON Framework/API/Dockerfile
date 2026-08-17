@@ -1,7 +1,7 @@
 # Description: 
 #     Docker image configuration for the PAKTON API service.
 #     Sets up a Python environment with system dependencies (Tesseract, Poppler)
-#     and installs local PAKTON packages (Archivist, Researcher, Interrogator).
+#     and installs local PAKTON packages (Orchestrator, EvidenceAgent, ResearchAgent).
 #     
 # Author: Raptopoulos Petros [petrosrapto@gmail.com]
 # Date  : 2025/03/10
@@ -30,29 +30,29 @@ COPY API/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Create directories for the packages
-RUN mkdir -p /app/packages/Archivist /app/packages/Researcher /app/packages/Interrogator
+RUN mkdir -p /app/packages/Orchestrator /app/packages/EvidenceAgent /app/packages/ResearchAgent
 
 # OPTIMIZATION: Copy only requirements.txt files first for better caching
 # These rarely change, so Docker can cache this expensive layer
-COPY Researcher/requirements.txt /app/packages/Researcher/requirements.txt
-COPY Interrogator/requirements.txt /app/packages/Interrogator/requirements.txt
-COPY Archivist/requirements.txt /app/packages/Archivist/requirements.txt
+COPY EvidenceAgent/requirements.txt /app/packages/EvidenceAgent/requirements.txt
+COPY ResearchAgent/requirements.txt /app/packages/ResearchAgent/requirements.txt
+COPY Orchestrator/requirements.txt /app/packages/Orchestrator/requirements.txt
 
 # Install dependencies separately (cached unless requirements.txt changes)
 # This is the slow part - will be cached if requirements don't change
-RUN pip install --no-cache-dir -r /app/packages/Researcher/requirements.txt
-RUN pip install --no-cache-dir -r /app/packages/Interrogator/requirements.txt
-RUN pip install --no-cache-dir -r /app/packages/Archivist/requirements.txt
+RUN pip install --no-cache-dir -r /app/packages/EvidenceAgent/requirements.txt
+RUN pip install --no-cache-dir -r /app/packages/ResearchAgent/requirements.txt
+RUN pip install --no-cache-dir -r /app/packages/Orchestrator/requirements.txt
 
 # Now copy the actual package code (changes frequently, but installs fast)
-COPY Researcher /app/packages/Researcher/
-COPY Interrogator /app/packages/Interrogator/
-COPY Archivist /app/packages/Archivist/
+COPY EvidenceAgent /app/packages/EvidenceAgent/
+COPY ResearchAgent /app/packages/ResearchAgent/
+COPY Orchestrator /app/packages/Orchestrator/
 
 # Install packages in editable mode (very fast, no dependency reinstall)
-RUN pip install --no-deps /app/packages/Researcher/
-RUN pip install --no-deps /app/packages/Interrogator/
-RUN pip install --no-deps /app/packages/Archivist/
+RUN pip install --no-deps /app/packages/EvidenceAgent/
+RUN pip install --no-deps /app/packages/ResearchAgent/
+RUN pip install --no-deps /app/packages/Orchestrator/
 
 # Copy everything else in API/
 COPY API /app/API

@@ -28,7 +28,7 @@ import { WEB_SEARCH_RESULTS_QUERY_PARAM } from "@/constants";
 import { BookOpen, FileText, Globe } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { useUserContext } from "@/contexts/UserContext";
-import { InterrogatingIndicator } from "./interrogating-indicator";
+import { ResearchIndicator } from "./research-indicator";
 
 interface AssistantMessageProps {
   runId: string | undefined;
@@ -138,8 +138,8 @@ export const AssistantMessage: FC<AssistantMessageProps> = ({
     return <WebSearchMessage message={message} />;
   }
 
-  // Extract interrogation calls, intermediate content, and streaming state from additional_kwargs
-  const interrogationCalls = externalMessage?.additional_kwargs?.interrogationCalls || [];
+  // Extract research calls, intermediate content, and streaming state from additional_kwargs
+  const researchCalls = externalMessage?.additional_kwargs?.researchCalls || [];
   const intermediateContent = externalMessage?.additional_kwargs?.intermediateContent || '';
   const isStreaming = externalMessage?.additional_kwargs?.streaming || false;
 
@@ -150,22 +150,22 @@ export const AssistantMessage: FC<AssistantMessageProps> = ({
       </Avatar>
 
       <div className="text-foreground col-span-2 col-start-2 row-start-1 my-1.5 break-words leading-7">
-        {/* Show intermediate AI content before interrogation */}
+        {/* Show intermediate AI content before research */}
         {intermediateContent && (
           <div className="mb-4 prose dark:prose-invert max-w-none">
             {intermediateContent}
           </div>
         )}
         
-        {/* Show interrogating indicator only after intermediate content finishes streaming */}
-        {interrogationCalls && interrogationCalls.length > 0 && 
-          interrogationCalls
+        {/* Show the research indicator only after intermediate content finishes streaming */}
+        {researchCalls && researchCalls.length > 0 &&
+          researchCalls
             .filter((call: any) => call.showIndicator)
             .map((call: any, index: number) => (
-              <InterrogatingIndicator 
+              <ResearchIndicator
                 key={index}
                 toolCall={{
-                  name: 'interrogation',
+                  name: 'research',
                   arguments: call.arguments
                 }}
                 isActive={call.isActive}

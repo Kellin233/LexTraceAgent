@@ -48,12 +48,12 @@ services:
     volumes:
       - ~/.cache/huggingface:/root/.cache/huggingface
       - ${DEPLOY_DIR}/data/documents:/data/documents
-      - ${ENV_DIR}/archivist.env:/app/API/archivist.env:ro
-      - ${ENV_DIR}/researcher.env:/app/API/researcher.env:ro
-      - ${ENV_DIR}/interrogator.env:/app/API/interrogator.env:ro
-      - ${DEPLOY_DIR}/deployment/development/config.archivist.yaml:/app/API/config.archivist.yaml:ro
-      - ${DEPLOY_DIR}/deployment/development/config.interrogator.yaml:/app/API/config.interrogator.yaml:ro
-      - ${DEPLOY_DIR}/deployment/development/config.researcher.yaml:/app/API/config.researcher.yaml:ro
+      - ${ENV_DIR}/orchestrator.env:/app/API/orchestrator.env:ro
+      - ${ENV_DIR}/evidence_agent.env:/app/API/evidence_agent.env:ro
+      - ${ENV_DIR}/research_agent.env:/app/API/research_agent.env:ro
+      - ${DEPLOY_DIR}/deployment/development/config.orchestrator.yaml:/app/API/config.orchestrator.yaml:ro
+      - ${DEPLOY_DIR}/deployment/development/config.research_agent.yaml:/app/API/config.research_agent.yaml:ro
+      - ${DEPLOY_DIR}/deployment/development/config.evidence_agent.yaml:/app/API/config.evidence_agent.yaml:ro
     networks:
       - pakton-dev-network
 
@@ -85,12 +85,12 @@ services:
     volumes:
       - ~/.cache/huggingface:/root/.cache/huggingface
       - ${DEPLOY_DIR}/data/documents:/data/documents
-      - ${ENV_DIR}/archivist.env:/app/API/archivist.env:ro
-      - ${ENV_DIR}/researcher.env:/app/API/researcher.env:ro
-      - ${ENV_DIR}/interrogator.env:/app/API/interrogator.env:ro
-      - ${DEPLOY_DIR}/deployment/development/config.archivist.yaml:/app/API/config.archivist.yaml:ro
-      - ${DEPLOY_DIR}/deployment/development/config.interrogator.yaml:/app/API/config.interrogator.yaml:ro
-      - ${DEPLOY_DIR}/deployment/development/config.researcher.yaml:/app/API/config.researcher.yaml:ro
+      - ${ENV_DIR}/orchestrator.env:/app/API/orchestrator.env:ro
+      - ${ENV_DIR}/evidence_agent.env:/app/API/evidence_agent.env:ro
+      - ${ENV_DIR}/research_agent.env:/app/API/research_agent.env:ro
+      - ${DEPLOY_DIR}/deployment/development/config.orchestrator.yaml:/app/API/config.orchestrator.yaml:ro
+      - ${DEPLOY_DIR}/deployment/development/config.research_agent.yaml:/app/API/config.research_agent.yaml:ro
+      - ${DEPLOY_DIR}/deployment/development/config.evidence_agent.yaml:/app/API/config.evidence_agent.yaml:ro
     networks:
       - pakton-dev-network
 

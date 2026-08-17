@@ -14,16 +14,13 @@ Required GitHub Secrets for PAKTON CI/CD deployment.
 ## EC2 Connection
 
 | Secret Name | Description | Example |
-|------------|-------------|---------| Example |
-|------------|-------------|---------||
+|------------|-------------|---------|
 | `DEV_EC2_HOST` | EC2 instance public IP | `54.123.45.67` |
 | `DEV_EC2_USER` | SSH username | `ubuntu` |
 | `DEV_EC2_SSH_KEY` | Private SSH key (complete key including headers) | `-----BEGIN OPENSSH PRIVATE KEY-----\n...` |
 | `DEV_EC2_PORT` | SSH port (optional) | `22` |
 
 ---
-
-## API Configuration
 
 ## API Configuration
 
@@ -45,8 +42,8 @@ Required GitHub Secrets for PAKTON CI/CD deployment.
 | `DEV_OPENAI_API_KEY` | ✅ | OpenAI API key |
 | `DEV_HUGGINGFACE_TOKEN` | ✅ | HuggingFace token |
 | `DEV_EMBEDDINGS_API_KEY` | ✅ | Embeddings API key |
-| `DEV_TAVILY_API_KEY` | ✅ | Tavily search API |
-| `DEV_PINECONE_API_KEY` | ✅ | Pinecone vector DB |
+| `DEV_TAVILY_API_KEY` | ❌ | Legacy/optional integration; not required by the current EvidenceAgent PostgreSQL retrieval path |
+| `DEV_PINECONE_API_KEY` | ❌ | Legacy/optional integration; not required by the current EvidenceAgent PostgreSQL retrieval path |
 | `DEV_GOOGLE_API_KEY` | ❌ | Google API (optional) |
 | `DEV_LANGCHAIN_API_KEY` | ❌ | LangSmith API (optional) |
 | `DEV_LANGCHAIN_PROJECT` | ❌ | LangSmith project (optional) |
@@ -71,6 +68,7 @@ Required GitHub Secrets for PAKTON CI/CD deployment.
 | `DEV_NEXT_PUBLIC_SUPABASE_ANON_KEY` | ✅ | Supabase anon key |
 | `DEV_NEXT_PUBLIC_SUPABASE_URL_DOCUMENTS` | ✅ | Supabase docs URL |
 | `DEV_NEXT_PUBLIC_SUPABASE_ANON_KEY_DOCUMENTS` | ✅ | Supabase docs key |
+| `DEV_NEXT_PUBLIC_ORCHESTRATOR_API_URL` | ✅ | PAKTON API base URL used by the Orchestrator facade |
 | `DEV_LOCAL_DEVELOPMENT` | ✅ | Set to `true` for dev |
 
 ---

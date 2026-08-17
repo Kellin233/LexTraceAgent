@@ -1,3 +1,0 @@
-indexing: {backend: postgresql, parser: docling_v2}
-models:
-  default: {API: openai, model_id: deepseek-v4-pro, endpoint_url: https://opencode.ai/zen/go/v1, api_key_env: DEEPSEEK_API_KEY, args: {temperature: 0}}

@@ -1,0 +1,2 @@
+# Evaluation-only dependency. Do not install this in API/EvidenceAgent workers.
+deepeval==2.7.0

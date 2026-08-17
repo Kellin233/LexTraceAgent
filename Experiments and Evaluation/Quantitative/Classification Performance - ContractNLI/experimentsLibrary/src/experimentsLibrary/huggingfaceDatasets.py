@@ -872,6 +872,9 @@ class ContractNLIDataset(DatasetInterface):
             print("userPrompt: ", userPrompt)
             return systemPrompt, userPrompt
         
+        # STATUS: DEAD_CODE
+        # Defined for legacy reference, but omitted from get_prompt_generator()'s
+        # return mapping; selecting this technique currently yields None.
         def naive_zero_shot_in_document_rag_naive_chunking(data_point):
             """
             Generates prompts based on the given data_point using naive zero shot prompting technique with in document rag and naive chunking.

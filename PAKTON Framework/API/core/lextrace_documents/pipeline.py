@@ -158,8 +158,7 @@ class DocumentPipeline:
             )
             return result, "naive", reason, ""
 
-    @staticmethod
-    def _v2_diagnostics(parsed, result, structure) -> dict:
+    def _v2_diagnostics(self, parsed, result, structure) -> dict:
         diagnostics = dict(parsed.parser_diagnostics.get("docling_v2", {}))
         spans = sorted(
             (chunk.locator.character_start, chunk.locator.character_end)
@@ -174,8 +173,10 @@ class DocumentPipeline:
             cursor = max(cursor, end)
         if any(row.chunk_type != "single_node" for row in result.chunks):
             raise StructuralProcessingError("Docling V2只能生成single_node Chunk")
-        if any(len(row.page_content) > 500 for row in result.chunks):
-            raise StructuralProcessingError("Docling V2 Chunk超过500字符")
+        if any(len(row.page_content) > self.chunker.chunk_size for row in result.chunks):
+            raise StructuralProcessingError(
+                f"Docling V2 Chunk超过{self.chunker.chunk_size}字符"
+            )
         if covered != len(parsed.full_text):
             raise StructuralProcessingError("Docling V2 Chunk没有完整覆盖规范正文")
         diagnostics.update(

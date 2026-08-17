@@ -1,0 +1,3 @@
+include src/Orchestrator/.env
+include src/Orchestrator/config.yaml
+recursive-include src/Orchestrator *.yaml *.env .env

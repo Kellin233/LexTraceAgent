@@ -1,0 +1,43 @@
+retrievers:
+  vector: {top_k: 100}
+  bm25: {top_k: 100}
+  hybrid: {top_k: 64}
+retrieval:
+  candidate_k: 100
+  vector_candidate_k: 100
+  bm25_candidate_k: 100
+  hybrid_rrf_top_k: 64
+  rrf_constant: 60
+  vector_weight: 0.5
+  bm25_weight: 0.5
+  rerank_top_k: 64
+  context_top_k: 64
+reranking:
+  backend: cross_encoder
+  use_reranker: true
+  top_k: 64
+  candidate_k: 100
+  rerank_top_k: 64
+  model: BAAI/bge-reranker-v2-m3
+  revision: 953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e
+  device: auto
+  batch_size: 4
+  max_length: 512
+direct_context_max_chars: 100000
+tool_selection: server
+tool_calling: {max_calls: 3, observation_top_k: 16}
+models:
+  default:
+    API: openai
+    model_id: deepseek-v4-flash
+    endpoint_url: https://opencode.ai/zen/go/v1
+    api_key_env: DEEPSEEK_API_KEY
+    args:
+      temperature: 0
+  response_generator:
+    API: openai
+    model_id: deepseek-v4-pro
+    endpoint_url: https://opencode.ai/zen/go/v1
+    api_key_env: DEEPSEEK_API_KEY
+    args:
+      temperature: 0

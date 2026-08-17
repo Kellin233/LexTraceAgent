@@ -30,6 +30,20 @@ venv/
 # pytest
 .cache/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.hypothesis/
+.tox/
+.nox/
+
+# Coverage and test reports
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+junit.xml
+test-results/
 
 # Packaging
 dist/
@@ -99,6 +113,39 @@ config.yaml
 **/plots/
 **/data/
 **/datasets/
+
+# Evaluation intermediates, caches, and process state
+/.local/
+**/eval_cache/
+**/evaluation_cache/
+**/benchmark_cache/
+**/eval-results/
+**/eval_results/
+**/evaluation-results/
+**/evaluation_results/
+**/benchmark-results/
+**/benchmark_results/
+**/run-outputs/
+**/run_outputs/
+**/predictions/
+**/traces/
+**/sessions/
+**/manifests/
+**/.deepeval/
+**/.huggingface/
+**/wandb/
+**/mlruns/
+
+# Temporary process files
+**/tmp/
+**/temp/
+*.pid
+*.pid.lock
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
 
 # Machine-learning model binaries
 *.pkl

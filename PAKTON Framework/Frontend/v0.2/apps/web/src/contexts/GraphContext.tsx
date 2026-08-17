@@ -247,7 +247,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
     searchOrCreateEffectRan.current = true;
 
     // Disabled: No longer fetching threads from LangGraph API
-    // Threads are managed locally via Archivist - thread will be created when user sends first message
+    // Threads are managed locally via Orchestrator - thread will be created when user sends first message
     // threadData.getThread(threadData.threadId).then((thread) => {
     //   if (thread) {
     //     switchSelectedThread(thread);
@@ -392,7 +392,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
 
       let activeSessionId = sessionId;
       if (!activeSessionId) {
-        const sessionResponse = await fetch(`${process.env.NEXT_PUBLIC_ARCHIVIST_API_URL ?? "http://localhost:5001"}/sessions`, {
+        const sessionResponse = await fetch(`${process.env.NEXT_PUBLIC_ORCHESTRATOR_API_URL ?? "http://localhost:5001"}/sessions`, {
           method: "POST",
           headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {},
         });
@@ -466,12 +466,12 @@ export function GraphProvider({ children }: { children: ReactNode }) {
           break;
         }
 
-        // Handle Archivist SSE stream with steps
-        if (chunk.event === "archivist_stream_steps") {
+        // Handle Orchestrator SSE stream with steps
+        if (chunk.event === "orchestrator_stream_steps") {
           const { type, thread_id, step, error: errorMsg } = chunk.data;
           
           if (type === "step" && step) {
-            // Handle intermediate steps from Archivist
+            // Handle intermediate steps from Orchestrator
             const { content, message_type, tool_calls, artifact } = step;
             
             // Log the complete step data
@@ -490,7 +490,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
               continue;
             }
             
-            // Update thread ID from Archivist response
+            // Update thread ID from Orchestrator response
             if (thread_id) {
               if (!threadData.threadId) {
                 threadData.setThreadId(thread_id);
@@ -512,7 +512,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                     content: "",
                     additional_kwargs: {
                       aiSteps: [],
-                      interrogationCalls: [],
+                      researchCalls: [],
                       intermediateContent: "",
                     },
                   }),
@@ -520,21 +520,21 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                 setFirstTokenReceived(true);
               }
               
-              // Check if this AI step has interrogation tool calls
-              const interrogationCall = tool_calls?.find((tc: any) => tc.name === 'interrogation');
+              // Check if this AI step has research tool calls
+              const researchCall = tool_calls?.find((tc: any) => tc.name === 'research');
               
-              // If this is an AI step with interrogation, stream the content as intermediate
-              if (interrogationCall) {
+              // If this is an AI step with research, stream the content as intermediate
+              if (researchCall) {
                 // Start character-by-character streaming of intermediate content
                 let charIndex = 0;
                 pendingCharsRef.current = content || '';
                 
-                // Update message with interrogation call
+                // Update message with research call
                 setMessages((prev) =>
                   prev.map((msg) => {
                     if (msg.id === followupMessageId) {
                       const currentAiSteps: any[] = Array.isArray(msg.additional_kwargs?.aiSteps) ? msg.additional_kwargs.aiSteps : [];
-                      const currentInterrogationCalls: any[] = Array.isArray(msg.additional_kwargs?.interrogationCalls) ? msg.additional_kwargs.interrogationCalls : [];
+                      const currentResearchCalls: any[] = Array.isArray(msg.additional_kwargs?.researchCalls) ? msg.additional_kwargs.researchCalls : [];
                       
                       return new AIMessage({
                         id: followupMessageId,
@@ -547,13 +547,13 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                               content: content || '',
                               timestamp: Date.now(),
                               toolCalls: tool_calls || [],
-                              hasInterrogation: true,
+                              hasResearch: true,
                             }
                           ],
-                          interrogationCalls: [
-                            ...currentInterrogationCalls,
+                          researchCalls: [
+                            ...currentResearchCalls,
                             {
-                              arguments: interrogationCall.arguments,
+                              arguments: researchCall.arguments,
                               timestamp: Date.now(),
                               isActive: true,
                               showIndicator: false, // Don't show until streaming completes
@@ -596,17 +596,17 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                     pendingCharsRef.current = "";
                     setIntermediateStreamingComplete(true);
                     
-                    // Now show the interrogation indicator
+                    // Now show the research indicator
                     setMessages((prev) =>
                       prev.map((msg) => {
                         if (msg.id === followupMessageId) {
-                          const currentInterrogationCalls: any[] = Array.isArray(msg.additional_kwargs?.interrogationCalls) ? msg.additional_kwargs.interrogationCalls : [];
+                          const currentResearchCalls: any[] = Array.isArray(msg.additional_kwargs?.researchCalls) ? msg.additional_kwargs.researchCalls : [];
                           return new AIMessage({
                             id: followupMessageId,
                             content: msg.content,
                             additional_kwargs: {
                               ...msg.additional_kwargs,
-                              interrogationCalls: currentInterrogationCalls.map((call: any) => ({
+                              researchCalls: currentResearchCalls.map((call: any) => ({
                                 ...call,
                                 showIndicator: true,
                               })),
@@ -619,7 +619,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                   }
                 }, 5);
               } else {
-                // Regular AI step without interrogation - store for final response
+                // Regular AI step without research - store for final response
                 setMessages((prev) =>
                   prev.map((msg) => {
                     if (msg.id === followupMessageId) {
@@ -636,7 +636,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                               content: content || '',
                               timestamp: Date.now(),
                               toolCalls: tool_calls || [],
-                              hasInterrogation: false,
+                              hasResearch: false,
                             }
                           ],
                         },
@@ -660,7 +660,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                     content: "",
                     additional_kwargs: {
                       aiSteps: [],
-                      interrogationCalls: [],
+                      researchCalls: [],
                     },
                   }),
                 ]);
@@ -685,7 +685,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                       {
                         index: 1,
                         type: "text",
-                        title: artifact.title || "Interrogation Report",
+                        title: artifact.title || "Research Report",
                         fullMarkdown: "",
                       }
                     ]
@@ -696,7 +696,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                   const CHUNK_SIZE = 50; // Characters per chunk - smaller chunks for character-like streaming
                   const CHUNK_INTERVAL = 30; // ms between chunks - slower for more visible character streaming
                   let reportCharIndex = 0;
-                  const reportTitle = artifact.title || "Interrogation Report";
+                  const reportTitle = artifact.title || "Research Report";
                   
                   reportStreamingTimerRef.current = setInterval(() => {
                     if (reportCharIndex < reportContent.length) {
@@ -727,17 +727,17 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                       reportStreamingCompleteRef.current = true; // Update ref for closure access
                       setReportStreamingInProgress(false);
                       
-                      // Mark interrogation as complete AFTER report streaming finishes
+                      // Mark research as complete AFTER report streaming finishes
                       setMessages((prev) =>
                         prev.map((msg) => {
                           if (msg.id === followupMessageId) {
-                            const currentInterrogationCalls: any[] = Array.isArray(msg.additional_kwargs?.interrogationCalls) ? msg.additional_kwargs.interrogationCalls : [];
+                            const currentResearchCalls: any[] = Array.isArray(msg.additional_kwargs?.researchCalls) ? msg.additional_kwargs.researchCalls : [];
                             return new AIMessage({
                               id: followupMessageId,
                               content: msg.content,
                               additional_kwargs: {
                                 ...msg.additional_kwargs,
-                                interrogationCalls: currentInterrogationCalls.map((call: any) => ({
+                                researchCalls: currentResearchCalls.map((call: any) => ({
                                   ...call,
                                   isActive: false,
                                 })),
@@ -750,17 +750,17 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                     }
                   }, CHUNK_INTERVAL); // Interval between chunks
                 } else {
-                  // No report content, mark interrogation as complete immediately
+                  // No report content, mark research as complete immediately
                   setMessages((prev) =>
                     prev.map((msg) => {
                       if (msg.id === followupMessageId) {
-                        const currentInterrogationCalls: any[] = Array.isArray(msg.additional_kwargs?.interrogationCalls) ? msg.additional_kwargs.interrogationCalls : [];
+                        const currentResearchCalls: any[] = Array.isArray(msg.additional_kwargs?.researchCalls) ? msg.additional_kwargs.researchCalls : [];
                         return new AIMessage({
                           id: followupMessageId,
                           content: msg.content,
                           additional_kwargs: {
                             ...msg.additional_kwargs,
-                            interrogationCalls: currentInterrogationCalls.map((call: any) => ({
+                            researchCalls: currentResearchCalls.map((call: any) => ({
                               ...call,
                               isActive: false,
                             })),
@@ -772,17 +772,17 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                   );
                 }
               } else {
-                // No artifact, mark interrogation as complete immediately
+                // No artifact, mark research as complete immediately
                 setMessages((prev) =>
                   prev.map((msg) => {
                     if (msg.id === followupMessageId) {
-                      const currentInterrogationCalls: any[] = Array.isArray(msg.additional_kwargs?.interrogationCalls) ? msg.additional_kwargs.interrogationCalls : [];
+                      const currentResearchCalls: any[] = Array.isArray(msg.additional_kwargs?.researchCalls) ? msg.additional_kwargs.researchCalls : [];
                       return new AIMessage({
                         id: followupMessageId,
                         content: msg.content,
                         additional_kwargs: {
                           ...msg.additional_kwargs,
-                          interrogationCalls: currentInterrogationCalls.map((call: any) => ({
+                          researchCalls: currentResearchCalls.map((call: any) => ({
                             ...call,
                             isActive: false,
                           })),
@@ -899,7 +899,7 @@ export function GraphProvider({ children }: { children: ReactNode }) {
                             role: 'assistant' as const,
                             content: msg.content || '',
                             aiSteps: msg.additional_kwargs?.aiSteps || [],
-                            interrogationCalls: msg.additional_kwargs?.interrogationCalls || [],
+                            researchCalls: msg.additional_kwargs?.researchCalls || [],
                           };
                         }
                       });

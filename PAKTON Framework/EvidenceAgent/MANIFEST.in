@@ -1,0 +1,3 @@
+include src/EvidenceAgent/.env
+include src/EvidenceAgent/config.yaml
+recursive-include src/EvidenceAgent *.yaml *.env .env

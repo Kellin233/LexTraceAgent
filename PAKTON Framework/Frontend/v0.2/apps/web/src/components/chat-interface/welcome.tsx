@@ -231,7 +231,7 @@ export const ThreadWelcome: FC<ThreadWelcomeProps> = (
     // Store the uploaded file for reference
     setUploadedContractFile(file);
     
-    // Don't add to composer - we upload directly to Archivist API
+    // Don't add to composer - we upload directly to Orchestrator API
     // if (composerRuntime && file) {
     //   composerRuntime.addAttachment(file);
     // }

@@ -1,30 +1,14 @@
-## 🚀 Frontend Deployment (Streamlit)
+# Frontend v0.1 (legacy Streamlit client)
 
-To run the frontend locally using Streamlit:
+This directory contains the legacy/local Streamlit client. It is retained for historical and compatibility use and is **not** the current v0.2 deployment target.
 
-### 📆 1. Install Dependencies
+## Run locally
 
 ```bash
 pip install streamlit
-```
-
-### ▶️ 2. Run the App
-
-```bash
 streamlit run chat.py
 ```
 
-### 🌐 3. Access the App
+The client connects to a PAKTON API at `http://localhost:5001`. The example Streamlit port `8501` belongs to this legacy client only; it is not the port used by the current Next.js v0.2 frontend or the checked-in development compose API.
 
-After running the command, Streamlit will display the app URL in the terminal.
-
-You can access it using the **Network URL** from any device on the same network:
-
-```
-Network URL: http://192.168.1.11:8501
-```
-
-To run the docker-compose.yml
-docker-compose up --build
-
-Make sure that PAKTON is running dockerized and accessible at "http://localhost:5001".
+For the current UI and API flow, use [`../v0.2/README.md`](../v0.2/README.md).
